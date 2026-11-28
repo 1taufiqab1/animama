@@ -33,7 +33,7 @@ const cases = [
     nameLabel: "Scene FX name",
     jsonTitle: "Portable Scene Effect JSON",
     // The New draft variant is not covered: its Library Edit navigation
-    // intermittently never committed.
+    // intermittently never committed (#973).
     origins: ["existing", "immediate"],
   },
   {

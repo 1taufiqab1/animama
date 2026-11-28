@@ -59,8 +59,8 @@ node --test web/scripts/hosted-workflows.browser.test.mjs
 
 This fixture starts an independent loopback HTTP authority and headless Chromium.
 Synthetic HttpOnly sessions and CSRF/Origin checks admit the existing shared
-router, hooks and generated clients. Unknown routes fail. It covers settings
-inheritance, typed saves and quota recovery, verified private preview bytes,
+router, hooks and generated clients. Unknown routes fail. It covers typed saves
+and quota recovery, verified private preview bytes,
 loadout revision/replay contracts, chat history and quota retry, logical memory
 and manager approvals, package receipt reentry/export, and owner/session cleanup.
 Its service responses are contract fixtures; they do not establish Cloud
