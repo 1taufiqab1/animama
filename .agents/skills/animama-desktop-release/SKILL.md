@@ -1,6 +1,6 @@
 ---
 name: animama-desktop-release
-description: Build a signed Animama desktop release candidate from the latest main — release branch and version, model inputs, dependency audit, private-pack fetch, stage and audit, the owner's redistribution review receipt merged to main, the signed and notarized macOS build (or the Authenticode-signed build on the Windows host), the release scan and evidence checks — then run the fresh-account smoke in a disposable VM clone (or hand it to the owner for a test account) and, only on separate approval, publish a preview or stable release with its release tag and notes-only GitHub Release. Use when the owner asks to build, sign, notarize, smoke, scan, resume or publish a desktop release or candidate, or for a signing rehearsal.
+description: Build a signed Animama desktop release candidate from the latest main — release branch and version, model inputs, dependency audit, private-pack fetch, stage and audit, the owner's redistribution review receipt merged to main, the signed and notarized macOS build (or the Authenticode-signed build on the Windows host), the release scan and evidence checks — then run the fresh-account smoke in a disposable VM clone (or hand it to the owner for a test account) and, only on separate approval, publish a preview or stable release, and tag each stable release with a notes-only GitHub Release. Use when the owner asks to build, sign, notarize, smoke, scan, resume or publish a desktop release or candidate, or for a signing rehearsal.
 ---
 
 # Animama Desktop Release
@@ -162,20 +162,23 @@ under `desktop/` are relative to `src/frontend`.
       upgrade from ([Windows](references/commands.md#windows-publication-and-the-first-stable)).
 
     Verify every published object anonymously
-    ([commands](references/commands.md#publication)). Right after a stable
-    feed verifies, tag the release commit and create the notes-only GitHub
-    Release with the approved notes, then check its page and links anonymously.
-    The app's update panel links to that page. If the other target of this
-    version was published from another commit, edit its release instead of
-    retagging. A preview publish is
+    ([commands](references/commands.md#publication)). For a stable release,
+    tag the release commit and create the GitHub Release as a draft with the
+    approved notes before running the stable publisher, then publish the draft
+    right after the stable feed verifies and check its page and links
+    anonymously ([release notes and tags](../../../docs/frontend/desktop/release-process.md#release-notes-and-tags)).
+    The app's update panel links to that page. If the other target already
+    published this version, edit its release instead of retagging. A preview
+    publish is
     followed by the owner's native acceptance; on request, install the app for it
     ([commands](references/commands.md#install-for-native-acceptance)). After a
     stable release,
     propose a follow-up to update `desktop/runtime/size-baseline.json` from the
     released size report.
 13. **Clean up** after publication or abandonment. Close the release issue with
-    a comment naming the published stage and linking the GitHub Release. The
-    publisher runs from the release worktree, so keep it until then. Remove it with the
+    a comment naming the published stage and, for a stable release, linking
+    the GitHub Release. The publisher runs from the release worktree, so keep
+    it until then. Remove it with the
     [worktree cleanup procedure](../../../docs/backend/operations/development.md#cleaning-up-worktree-stacks);
     the release has no Compose stack.
 
