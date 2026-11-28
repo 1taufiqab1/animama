@@ -59,8 +59,8 @@ node --test web/scripts/hosted-workflows.browser.test.mjs
 
 This fixture starts an independent loopback HTTP authority and headless Chromium.
 Synthetic HttpOnly sessions and CSRF/Origin checks admit the existing shared
-router, hooks and generated clients. Unknown routes fail. It covers settings
-inheritance, typed saves and quota recovery, verified private preview bytes,
+router, hooks and generated clients. Unknown routes fail. It covers typed saves
+and quota recovery, verified private preview bytes,
 loadout revision/replay contracts, chat history and quota retry, logical memory
 and manager approvals, package receipt reentry/export, and owner/session cleanup.
 Its service responses are contract fixtures; they do not establish Cloud
@@ -82,7 +82,7 @@ without accounts, stored login state, owner headers or browser bearer tokens.
 The explicit allowlist selects `accountless-library`, `accountless-journeys`,
 `accountless-vfx-layout`, `accountless-pose-content`,
 `accountless-content-sharing`, `accountless-imported-playback`,
-`accountless-numeric-input`, `accountless-creator-discard(-local)`,
+`accountless-numeric-input`, `accountless-creator-discard`,
 `accountless-effect-template-picker`,
 `accountless-avatar-effect-direct-manipulation`,
 `accountless-creator-generated-gesture`, `accountless-generate-gesture`,
