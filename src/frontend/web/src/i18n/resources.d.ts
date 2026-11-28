@@ -4931,6 +4931,7 @@ export default interface Resources {
         "remoteOrigin": "Sign in from a browser on the computer running Animama: OpenAI can only send you back to that computer.",
         "secureStorage": "Secure storage isn't available, so Animama can't keep a ChatGPT sign-in. Restart Animama and try again."
       },
+      "unprotected": "This computer has no secret store, so your ChatGPT sign-in is saved without system protection: any program running under your account can read it. To protect it, start a secret store such as GNOME Keyring, KeePassXC or KWallet and reopen Animama.",
       "waiting": "Finish signing in in your browser. This page continues by itself."
     },
     "chips": {

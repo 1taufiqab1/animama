@@ -148,13 +148,16 @@ export const desktopCredentialStorageKey = (ownerId: string) =>
  * The line by a key field that says how the key is kept. `children` is the
  * host's usual sentence ("Encrypted on this computer…"); on a Linux desktop
  * without a secret store that would be false, so the warning replaces it.
+ * `warning` words it for a secret that is not a key, such as a sign-in.
  */
 export function DesktopKeyStorageNote({
   children,
   className,
+  warning,
 }: {
   children?: ReactNode;
   className?: string;
+  warning?: string;
 }) {
   const { t } = useTranslation("models");
   const available = useDesktopCredentialsAvailable();
@@ -163,7 +166,7 @@ export function DesktopKeyStorageNote({
   if (unprotected)
     return (
       <p role="note" className="text-destructive text-sm">
-        {t("credentials.unprotected")}
+        {warning ?? t("credentials.unprotected")}
       </p>
     );
   return children === undefined || children === null ? null : (

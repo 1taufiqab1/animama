@@ -109,7 +109,7 @@
       "owned_services_stop_failed": "일부 Animama 서비스를 중지할 수 없습니다. 업데이트하기 전에 다시 종료하거나 컴퓨터를 다시 시작하세요. 데이터는 보존되었습니다.",
       "database_schema_mismatch": "로컬 데이터베이스의 구조가 이 버전의 Animama가 예상하는 구조와 일치하지 않아 사용하기 전에 시작을 중지했습니다. 로컬 데이터는 보존되었으며, 다시 시도해도 달라지지 않습니다. 개발 빌드라면 {{freshProfile}}. 그렇지 않다면 이 데이터를 만든 Animama 버전을 다시 여세요.",
       "content_startup_failed": "Animama가 콘텐츠 라이브러리를 조정할 수 없어 불완전한 상태로 실행하지 않고 시작을 중지했습니다. 로컬 데이터는 보존되었습니다. 로그를 열어 자세한 내용을 확인한 후 다시 시도하세요. 개발 빌드에서 이 단계가 계속 실패하면 {{freshProfile}}.",
-      "unprotected_storage_consent_required": "이 시스템에서 비밀 저장소를 찾지 못했습니다. 계속하면 제공자 키와 데이터베이스 비밀번호가 시스템 보호 없이 저장되어, 이 계정으로 실행되는 모든 프로그램이 읽을 수 있습니다. 보호하려면 종료한 뒤 GNOME Keyring, KeePassXC, KWallet 같은 비밀 저장소를 실행하고 Animama를 다시 여세요. 이 질문은 한 번만 표시됩니다."
+      "unprotected_storage_consent_required": "이 시스템에서 비밀 저장소를 찾지 못했습니다. 계속하면 제공자 키, ChatGPT 로그인, 데이터베이스 비밀번호가 시스템 보호 없이 저장되어, 이 계정으로 실행되는 모든 프로그램이 읽을 수 있습니다. 보호하려면 종료한 뒤 GNOME Keyring, KeePassXC, KWallet 같은 비밀 저장소를 실행하고 Animama를 다시 여세요. 이 질문은 한 번만 표시됩니다."
     }
   },
   "windows": {

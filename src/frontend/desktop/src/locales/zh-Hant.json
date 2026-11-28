@@ -109,7 +109,7 @@
       "owned_services_stop_failed": "部分 Animama 服務無法停止。更新前請再次結束或重新啟動電腦。你的資料已保留。",
       "database_schema_mismatch": "你的本機資料庫結構與此版本 Animama 預期的結構不符，因此在使用前已停止啟動。你的本機資料已保留，重試也不會改變此狀況。若是開發版本，請{{freshProfile}}。否則，請重新開啟建立此資料的 Animama 版本。",
       "content_startup_failed": "Animama 無法協調其內容資源庫，因此停止啟動，而不是以不完整的狀態執行。你的本機資料已保留。請開啟記錄檔查看詳細資訊，然後重試。若開發版本持續在此失敗，請{{freshProfile}}。",
-      "unprotected_storage_consent_required": "Animama 在此系統上找不到密鑰儲存服務。如果繼續，你的供應商金鑰和資料庫密碼將在沒有系統保護的情況下儲存：以此帳號執行的任何程式都能讀取它們。若要保護它們，請結束 Animama，啟動 GNOME Keyring、KeePassXC 或 KWallet 等密鑰儲存服務，然後重新開啟 Animama。此問題只會詢問一次。"
+      "unprotected_storage_consent_required": "Animama 在此系統上找不到密鑰儲存服務。如果繼續，你的供應商金鑰、ChatGPT 登入和資料庫密碼將在沒有系統保護的情況下儲存：以此帳號執行的任何程式都能讀取它們。若要保護它們，請結束 Animama，啟動 GNOME Keyring、KeePassXC 或 KWallet 等密鑰儲存服務，然後重新開啟 Animama。此問題只會詢問一次。"
     }
   },
   "windows": {

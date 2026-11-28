@@ -714,6 +714,13 @@ describe("independent runtime recovery page", () => {
     const message = String(page.element("#message").textContent);
     expect(message).toMatch(/any program running under this account/iu);
     expect(message).toMatch(/GNOME Keyring|KeePassXC|KWallet/u);
+    // Everything the vault protects is named, the ChatGPT sign-in included.
+    for (const secret of [
+      "provider keys",
+      "ChatGPT sign-in",
+      "database password",
+    ])
+      expect(message).toContain(secret);
     // A question, not a failure: no error code, no Retry, no Logs.
     expect(page.element("#detail").hidden).toBe(true);
     expect(page.element("#retry").hidden).toBe(true);

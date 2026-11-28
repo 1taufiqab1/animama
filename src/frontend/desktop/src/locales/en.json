@@ -109,7 +109,7 @@
       "owned_services_stop_failed": "Some Animama services could not stop. Quit again or restart your computer before updating. Your data is preserved.",
       "database_schema_mismatch": "Your local database does not match the structure this version of Animama expects, so startup stopped before using it. Your local data is preserved, and retrying will not change this. For a development build, {{freshProfile}}. Otherwise, reopen the Animama version that created this data.",
       "content_startup_failed": "Animama could not reconcile its content library, so startup stopped instead of running incomplete. Your local data is preserved. Open Logs for details, then retry. If a development build keeps failing here, {{freshProfile}}.",
-      "unprotected_storage_consent_required": "Animama found no secret store on this system. If you continue, your provider keys and the database password are saved without system protection: any program running under this account can read them. To protect them instead, quit, start a secret store such as GNOME Keyring, KeePassXC or KWallet, and reopen Animama. You are asked this once."
+      "unprotected_storage_consent_required": "Animama found no secret store on this system. If you continue, your provider keys, any ChatGPT sign-in and the database password are saved without system protection: any program running under this account can read them. To protect them instead, quit, start a secret store such as GNOME Keyring, KeePassXC or KWallet, and reopen Animama. You are asked this once."
     }
   },
   "windows": {
