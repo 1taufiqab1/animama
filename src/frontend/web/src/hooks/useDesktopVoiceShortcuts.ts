@@ -4,31 +4,10 @@ import { toast } from "sonner";
 
 import { useRuntimePlatform } from "@/platform/RuntimePlatformProvider";
 import type { DesktopShortcutMap } from "@/lib/settings/desktop-shortcuts";
-
-/**
- * Set once Animama has asked macOS for Input Monitoring. macOS shows its own
- * prompt only once, so later Voice Mode sessions stay quiet and Settings >
- * Shortcuts offers the way to grant it instead.
- */
-export const INPUT_MONITORING_REQUESTED_KEY =
-  "animama.desktop.inputMonitoringRequested";
-
-function inputMonitoringRequested(): boolean {
-  try {
-    return localStorage.getItem(INPUT_MONITORING_REQUESTED_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function markInputMonitoringRequested(): void {
-  try {
-    localStorage.setItem(INPUT_MONITORING_REQUESTED_KEY, "1");
-  } catch {
-    // Without storage the request may repeat once per session; macOS still
-    // shows its prompt at most once.
-  }
-}
+import {
+  inputMonitoringRequested,
+  markInputMonitoringRequested,
+} from "./useDesktopShortcutPermission";
 
 type UseDesktopVoiceShortcutsArgs = {
   shortcuts: DesktopShortcutMap;
@@ -211,8 +190,10 @@ export function useDesktopVoiceShortcuts({
       })
       .then((status) => {
         handleStatus(status);
+        // Ask once, the first time Voice Mode is actually running.
         if (
           voiceModeActive &&
+          voiceStateRef.current.voiceModeActive &&
           status.requiresPermission &&
           !inputMonitoringRequested()
         ) {

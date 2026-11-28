@@ -4,10 +4,8 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { defaultDesktopShortcuts } from "@/lib/settings/desktop-shortcuts";
-import {
-  INPUT_MONITORING_REQUESTED_KEY,
-  useDesktopVoiceShortcuts,
-} from "./useDesktopVoiceShortcuts";
+import { INPUT_MONITORING_REQUESTED_KEY } from "./useDesktopShortcutPermission";
+import { useDesktopVoiceShortcuts } from "./useDesktopVoiceShortcuts";
 
 const status = (requiresPermission: boolean) => ({
   platform: "darwin",

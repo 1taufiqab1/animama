@@ -3,7 +3,10 @@ import { act, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { useDesktopShortcutPermission } from "./useDesktopShortcutPermission";
+import {
+  INPUT_MONITORING_REQUESTED_KEY,
+  useDesktopShortcutPermission,
+} from "./useDesktopShortcutPermission";
 
 const status = (requiresPermission: boolean) => ({
   platform: "darwin",
@@ -42,8 +45,8 @@ vi.mock("@/platform/RuntimePlatformProvider", () => ({
 // The latest hook result, published after each render.
 const latest: { current?: ReturnType<typeof useDesktopShortcutPermission> } =
   {};
-function Probe() {
-  const value = useDesktopShortcutPermission();
+function Probe({ shown = true }: { shown?: boolean }) {
+  const value = useDesktopShortcutPermission(shown);
   useEffect(() => {
     latest.current = value;
   });
@@ -55,6 +58,7 @@ let root: Root;
 
 describe("useDesktopShortcutPermission", () => {
   beforeEach(async () => {
+    localStorage.clear();
     bridge.requiresPermission = true;
     bridge.getStatus.mockImplementation(() =>
       Promise.resolve(status(bridge.requiresPermission)),
@@ -76,7 +80,8 @@ describe("useDesktopShortcutPermission", () => {
     expect(result().openSettings).toBeTypeOf("function");
   });
 
-  it("rechecks when the window regains focus after System Settings", async () => {
+  it("starts Press to talk when the window returns from a grant in System Settings", async () => {
+    expect(bridge.requestPermissions).not.toHaveBeenCalled();
     bridge.requiresPermission = false;
 
     await act(async () => {
@@ -84,12 +89,26 @@ describe("useDesktopShortcutPermission", () => {
     });
 
     expect(result().requiresPermission).toBe(false);
+    // A request after the grant starts the hook; macOS shows no prompt then.
+    expect(bridge.requestPermissions).toHaveBeenCalledTimes(1);
   });
 
-  it("updates after Allow and opens Input Monitoring settings on request", async () => {
+  it("reads nothing while the setting is off screen", async () => {
+    bridge.getStatus.mockClear();
+    await act(async () => root.render(<Probe shown={false} />));
+
+    await act(async () => {
+      window.dispatchEvent(new Event("focus"));
+    });
+
+    expect(bridge.getStatus).not.toHaveBeenCalled();
+  });
+
+  it("records Allow as the one request and opens Input Monitoring settings", async () => {
     bridge.requiresPermission = false;
     await act(() => result().request());
     expect(result().requiresPermission).toBe(false);
+    expect(localStorage.getItem(INPUT_MONITORING_REQUESTED_KEY)).toBe("1");
 
     await act(() => result().openSettings!());
     expect(bridge.openPermissionSettings).toHaveBeenCalledTimes(1);

@@ -3,6 +3,7 @@ import { useProductApiClient } from "@animama/product-ui";
 import {
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -265,9 +266,10 @@ function InputMonitoringNote({
   onOpenSettings?: () => void;
 }) {
   const { t } = useTranslation("settings");
+  const noteId = useId();
   return (
     <div className="space-y-2">
-      <p className="text-muted-foreground text-xs" role="status">
+      <p id={noteId} className="text-muted-foreground text-xs">
         {t("shortcuts.inputMonitoring.note")}
       </p>
       <div className="flex flex-wrap gap-2">
@@ -276,6 +278,7 @@ function InputMonitoringNote({
           size="sm"
           variant="outline"
           disabled={disabled}
+          aria-describedby={noteId}
           onClick={onAllow}
         >
           {t("shortcuts.inputMonitoring.allow")}
@@ -285,6 +288,8 @@ function InputMonitoringNote({
             type="button"
             size="sm"
             variant="ghost"
+            disabled={disabled}
+            aria-describedby={noteId}
             onClick={onOpenSettings}
           >
             {t("shortcuts.inputMonitoring.openSettings")}
@@ -1310,7 +1315,7 @@ export function ApplicationSettingsModal({
   const credentialsAvailable = useDesktopCredentialsAvailable();
   const desktopShortcutsAvailable =
     platform.isDesktop && Boolean(platform.desktopBridge.shortcuts);
-  const shortcutPermission = useDesktopShortcutPermission();
+  const shortcutPermission = useDesktopShortcutPermission(open);
   const isAudioBusy = isBusy;
 
   /** Group fields for an entry: its stable ID and its searchable display name. */
