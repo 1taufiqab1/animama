@@ -82,7 +82,7 @@ without accounts, stored login state, owner headers or browser bearer tokens.
 The explicit allowlist selects `accountless-library`, `accountless-journeys`,
 `accountless-vfx-layout`, `accountless-pose-content`,
 `accountless-content-sharing`, `accountless-imported-playback`,
-`accountless-numeric-input`, `accountless-creator-discard(-local)`,
+`accountless-numeric-input`, `accountless-creator-discard`,
 `accountless-effect-template-picker`,
 `accountless-avatar-effect-direct-manipulation`,
 `accountless-creator-generated-gesture`, `accountless-generate-gesture`,

@@ -210,7 +210,6 @@ export async function createHostedWorkflowHttp({ workletSource } = {}) {
             held?.complete();
           }
         }
-        if (method === "DELETE") state[key] = { preferences: {} };
         if (method === "PATCH") Object.assign(state[key], await body(request));
         return json(response, state[key]);
       }
