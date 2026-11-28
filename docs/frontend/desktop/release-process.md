@@ -6,8 +6,8 @@ configured maintainer. CI publication is not configured as the release path.
 
 Signed macOS previews 0.1.0 to 0.1.4 and stable releases 0.1.4, 0.1.5 and 0.1.7
 are published; the macOS update feed (`latest-mac.yml`) serves 0.1.7. Windows 0.1.6
-is published as a preview and as the first Windows stable release; the Windows
-update feed (`latest.yml`) serves 0.1.6.
+and 0.1.7 are each published as a preview and a stable release; the Windows
+update feed (`latest.yml`) serves 0.1.7.
 Before distribution ends, a final release turns update checks and model
 downloads off; [Ending distribution](releases.md#ending-distribution) covers it
 and the cut-off. A local signed candidate can be built before the

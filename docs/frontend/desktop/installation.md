@@ -1,9 +1,9 @@
 # Install and use Animama Desktop
 
-Animama 0.1.7 is the current stable macOS release and 0.1.6 the current stable
-Windows release; installed apps receive later stable versions through their
-platform's update feed. Signed macOS preview builds 0.1.0 to 0.1.4 and the
-Windows 0.1.6 preview have also been published for testing.
+Animama 0.1.7 is the current stable release for macOS and Windows; installed
+apps receive later stable versions through their platform's update feed. Signed
+macOS preview builds 0.1.0 to 0.1.4 and the Windows 0.1.6 and 0.1.7 previews
+have also been published for testing.
 Animama's prebuilt downloads, update feed and model downloads end before
 2027-01-01; before then, a final release stops checking for updates and
 explains what has changed. Installed apps keep working afterwards: chat,
@@ -15,12 +15,12 @@ Developers building from source should use [Platform builds](platforms.md).
 | Platform                                     | Current position                                                                                  |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | Apple silicon Mac, macOS 15 or later         | Signed previews published. macOS 15 and clean-machine testing are part of each release's acceptance. |
-| Windows x64: Windows 10 22H2 or Windows 11   | Signed per-user installer published; 0.1.6 is the first stable release, accepted by installing it over signed 0.1.5. The published 0.1.6 installs only on Windows 11 (build 22000 or later); later releases and builds from current source also install on Windows 10. Clean-machine and Windows 10 22H2 testing remain open. |
+| Windows x64: Windows 10 22H2 or Windows 11   | Signed per-user installer published. 0.1.7, the first release for Windows 10, was accepted on a clean Windows 10 22H2 system and on Windows 11 by installing it over a used, signed 0.1.6. The earlier 0.1.6 installs only on Windows 11 (build 22000 or later). |
 | Intel Mac, universal Mac, Windows ARM, Linux | No supported self-contained release.                                                              |
 
-On Windows, the installer and app built from current source, and releases after
-0.1.6, accept Windows 10 from version 1903 (build 18362), but only Windows 10
-22H2 and Windows 11 are supported; earlier Windows 10 versions are untested.
+On Windows, releases from 0.1.7 and builds from current source accept Windows
+10 from version 1903 (build 18362), but only Windows 10 22H2 and Windows 11 are
+supported; earlier Windows 10 versions are untested.
 Microsoft ended support for Windows 10 on
 14 October 2025, so it no longer receives free security updates. PCs limited to
 Windows 10 often have older graphics hardware, where Avatar rendering can be
@@ -31,10 +31,10 @@ require Docker, Python, Node.js, PostgreSQL, Homebrew or a source checkout.
 
 ## First launch
 
-1. Until downloads end, download the macOS arm64 DMG from the announced
-   Animama release page, using its release notes and checksums; do not
-   substitute an unsigned development build. A Windows installer, built from
-   source as `Animama-<version>-x64-setup.exe`, installs as described below.
+1. Until downloads end, download the macOS arm64 DMG or the Windows x64
+   installer (`Animama-<version>-x64-setup.exe`) from the announced Animama
+   release page, using its release notes and checksums; do not substitute an
+   unsigned development build.
 2. **macOS:** open the DMG, copy **Animama.app** to Applications, and open it
    through Finder. If macOS reports a damaged or unverified app, stop and use
    [Troubleshooting](troubleshooting.md). Do not disable Gatekeeper or strip
