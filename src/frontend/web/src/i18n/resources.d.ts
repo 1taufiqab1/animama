@@ -1062,12 +1062,6 @@ export default interface Resources {
         "chooseHint": "Each Anima chooses its own voice under Voices on its page.",
         "clone": "Clone voice",
         "cloningVoice": "Cloning voice…",
-        "delete": {
-          "confirm": "Delete voice",
-          "description": "This removes the saved clone and any original sample. Voices used by an Anima must be replaced before deletion.",
-          "title": "Delete {{name}}?"
-        },
-        "deleted": "Voice clone deleted.",
         "download": {
           "cancel": "Cancel download",
           "cancelling": "Cancelling…",
@@ -1091,8 +1085,6 @@ export default interface Resources {
           "cancelFailed": "The download could not be cancelled. Try again.",
           "cancelled": "Download cancelled. Your sample is ready to retry.",
           "changed": "This voice changed. Refresh the voice library and try again.",
-          "deleteFailed": "Voice could not be deleted. Try again.",
-          "inUse": "This voice is used by an Anima. Choose another voice for each Anima using it before deleting.",
           "saveFailed": "Voice could not be saved. Your sample is ready to retry."
         },
         "fileLabel": "Upload custom voice sample",
@@ -1399,6 +1391,7 @@ export default interface Resources {
       "reasons": {
         "animaCreation": "Creating Animas is unavailable in this hosted application.",
         "chatFileUploads": "Chat attachments are unavailable in this hosted application.",
+        "contentGeneration": "Content generation is unavailable in this hosted application.",
         "documentProcessing": "Document ingestion and OCR are unavailable in this hosted application.",
         "hostedSetup": "Installation setup belongs to the local application. Your hosted account is prepared by the runtime.",
         "localFilesystemAdministration": "Local filesystem administration requires the local application.",
@@ -1735,6 +1728,10 @@ export default interface Resources {
       "description": "Search for a command to run...",
       "title": "Command Palette"
     },
+    "confirmDelete": {
+      "cancel": "Cancel",
+      "confirm": "Delete"
+    },
     "dialog": {
       "close": "Close"
     },
@@ -1901,6 +1898,7 @@ export default interface Resources {
       "label": "Avatar selection",
       "loadFailed": "Avatars could not be loaded. Your selection is preserved.",
       "loading": "Loading Avatars…",
+      "mmdHint": "Have a MikuMikuDance (.pmx) model? Convert it to VRM with <link>Animama Avatar Converter</link>, then upload the VRM.",
       "nameUsed": "That name is already used. Enter a new name, or explicitly replace the matching Avatar below. An Avatar used by a live Anima cannot be replaced here.",
       "needsAttention": "This Avatar needs attention. Choose another source or retry.",
       "noMatches": "No matching Avatars. Your selected Avatar has not changed.",
@@ -1988,6 +1986,11 @@ export default interface Resources {
     "hub": {
       "actions": {
         "description": "Give your Anima movement, personality, and emotion.",
+        "generate": {
+          "action": "Open Generate",
+          "description": "Describe a Gesture in words, then preview, revise and save the result.",
+          "title": "Generate"
+        },
         "gesture": {
           "action": "Create Gesture",
           "description": "Choreograph expressive movement and reusable actions.",
@@ -2313,12 +2316,15 @@ export default interface Resources {
       "includedListFailed": "Could not load the Included Avatars.",
       "noAnima": "Create an Anima before previewing this effect on an Avatar.",
       "noAvatar": "The selected Anima does not have an available Avatar.",
+      "ownFailed": "The selected Avatar could not be prepared.",
+      "ownListFailed": "Could not load your Avatars.",
       "releaseUnavailable": "The selected Avatar release is no longer available.",
       "runtimeFailed": "Could not load the preview Anima's runtime.",
       "unnamedAnimaModel": "Your (Anima)",
       "versions": {
         "equipped": "Equipped on preview Anima",
-        "included": "Included Avatar"
+        "included": "Included Avatar",
+        "own": "Your Avatar"
       }
     },
     "panel": {
@@ -3552,6 +3558,26 @@ export default interface Resources {
       "voice_codec_invalid": "Choose a saved PocketTTS voice clone.",
       "voice_preset_unavailable": "Choose an available PocketTTS voice."
     },
+    "generation": {
+      "generation_draft_empty": "This draft has nothing to revise yet. Send a new request instead.",
+      "generation_draft_unloadable": "This draft cannot be played, so it cannot be saved. Ask for it again or ask for a revision.",
+      "generation_intent_unavailable": "The assistant writes Gestures only for now.",
+      "generation_model_unusable": "The assistant cannot use the chosen model. Choose another model.",
+      "generation_model_unusable_connection_inactive": "The chosen model's connection is turned off. Turn it on in App Settings or choose another model.",
+      "generation_model_unusable_inactive": "The chosen model is turned off. Choose another model.",
+      "generation_model_unusable_no_model_client": "This installation cannot run the chosen model. Choose another model.",
+      "generation_model_unusable_not_chat_model": "The chosen model is not a chat model. Choose another model.",
+      "generation_model_unusable_not_found": "The chosen model is no longer available. Choose another model.",
+      "generation_model_unusable_tools_unsupported": "The chosen model cannot call tools, which the assistant needs. Choose another model.",
+      "generation_model_unusable_unsupported": "The chosen model cannot be used on its connection. Choose another model.",
+      "generation_no_valid_draft": "The assistant did not produce a draft that works. Try again, or describe it differently.",
+      "generation_not_found": "This conversation or draft no longer exists.",
+      "generation_nothing_to_restore": "This draft has no earlier version to restore.",
+      "generation_request_failed": "The request did not reach the assistant. Try again.",
+      "generation_run_failed": "The assistant ran into an unexpected problem. Try again.",
+      "generation_run_in_progress": "The assistant is still working on this conversation. Wait for it to finish or stop it first.",
+      "generation_stream_interrupted": "The connection was lost before the assistant finished. Drafts it had stored are kept."
+    },
     "generic": {
       "unexpected": "Something went wrong. Try again.",
       "withDetail": "{{message}} ({{detail}})"
@@ -3724,6 +3750,215 @@ export default interface Resources {
       "unreachable": "The search service could not be reached. Check the address and that it is running."
     }
   },
+  "generate": {
+    "composer": {
+      "label": "Request to the assistant",
+      "newDraftInstead": "Write a new draft instead",
+      "placeholder": "Describe a Gesture…",
+      "revisePlaceholder": "Say what to change…",
+      "revises": "Your next message revises “{{name}}”.",
+      "send": "Send request",
+      "stop": "Stop the assistant",
+      "tooLong": "Shorten your request to {{max}} characters or fewer.",
+      "writesNew": "Your next message writes a new draft."
+    },
+    "drafts": {
+      "actions": {
+        "discard": "Discard",
+        "open": "Open in creator",
+        "restore": "Restore previous version",
+        "retryCheck": "Check again",
+        "save": "Save",
+        "saveAgain": "Save again",
+        "saving": "Saving…"
+      },
+      "checksUnavailable": "Checks could not run",
+      "count_one": "{{count}} draft",
+      "count_other": "{{count}} drafts",
+      "discard": {
+        "cancel": "Cancel",
+        "confirm": "Discard draft",
+        "description": "The draft and the version before its last revision are removed. This cannot be undone.",
+        "savedDescription": "The draft is removed from this conversation. The item you saved stays in your Library.",
+        "title": "Discard “{{name}}”?"
+      },
+      "emptyDescription": "Ask the assistant for a Gesture. Each draft appears here with its checks, ready to play, revise or save.",
+      "emptyTitle": "No drafts yet",
+      "loadFailed": "The drafts could not be loaded.",
+      "loading": "Loading drafts…",
+      "openSaved": "Open the saved item",
+      "saved": "Saved to your Library",
+      "select": "Select draft {{name}}",
+      "showAll": "Show all {{total}}",
+      "showFewer": "Show fewer",
+      "status": {
+        "checking": "Checking…",
+        "failed": "Failed",
+        "ready": "Ready",
+        "repairing": "Repairing…",
+        "reviewing": "Reviewing frames…",
+        "warnings": "Ready, with warnings",
+        "writing": "Writing…"
+      },
+      "toasts": {
+        "saveFailed": "The draft could not be saved.",
+        "saved": "Saved “{{name}}” to your Library."
+      },
+      "unnamed": "Untitled draft",
+      "unplayable": "This draft cannot be played or saved.",
+      "waitForRun": "Available when the assistant has finished."
+    },
+    "failure": {
+      "dismiss": "Dismiss",
+      "kept": "Your conversation and drafts are kept.",
+      "model": "The assistant could not finish this request.",
+      "retry": "Try again"
+    },
+    "header": {
+      "conversations": "Earlier conversations",
+      "discard": {
+        "cancel": "Cancel",
+        "confirm": "Discard conversation",
+        "description": "Its messages and unsaved drafts are removed. Items you saved stay in your Library. This cannot be undone.",
+        "title": "Discard this conversation?"
+      },
+      "discardConversation": "Discard this conversation…",
+      "newConversation": "New conversation",
+      "untitled": "New conversation",
+      "waitForRun": "Available when the assistant has finished."
+    },
+    "model": {
+      "chooseFailed": "The model choice could not be saved.",
+      "description": "The assistant writes and repairs drafts with this model.",
+      "empty": "No models found.",
+      "noFrames": "This model cannot look at images, so the assistant skips reviewing rendered frames. The checks still run.",
+      "none": "Choose a model",
+      "search": "Search models…",
+      "setup": "Model setup",
+      "title": "Assistant model",
+      "trigger": "Assistant model: {{model}}"
+    },
+    "page": {
+      "conversationsFailed": "Your conversations with the assistant could not be loaded.",
+      "loading": "Opening Generate…",
+      "modelsFailed": "Your models could not be loaded.",
+      "panels": {
+        "conversation": "Assistant",
+        "drafts": "Drafts"
+      },
+      "retry": "Try again",
+      "title": "Generate"
+    },
+    "preview": {
+      "avatar": "Avatar",
+      "chooseAvatar": "Choose an Avatar",
+      "empty": "Drafts play here as soon as the assistant writes one.",
+      "loadingAvatars": "Loading Avatars…",
+      "loadingDraft": "Loading the draft…",
+      "loop": "Loop",
+      "loopLabel": "Loop the draft",
+      "selectDraft": "Select a draft to play it.",
+      "target": "draft",
+      "unplayable": "This draft cannot be played."
+    },
+    "progress": {
+      "checking": "Checking the draft…",
+      "framesUnavailable": "Frames could not be drawn, so the assistant continues without looking at them.",
+      "repairing": "Repairing what the checks found…",
+      "reviewingFrames": "Looking at rendered frames…",
+      "starting": "Starting…",
+      "thinking": "Thinking…",
+      "writing": "Writing the draft…"
+    },
+    "questions": {
+      "answerFor": "Answer to: {{question}}",
+      "answerPlaceholder": "Type your answer",
+      "hint": "Answer what you like, or skip and let the assistant decide.",
+      "skip": "Skip",
+      "submit": "Send answers",
+      "title": "The assistant has a few questions"
+    },
+    "setup": {
+      "claudeNote": "A Claude API key works too. Add it, or any other model that can call tools, under model connections in App Settings → Models.",
+      "description": "The assistant writes Gestures from a request in words, then checks and repairs them. It needs a model that can call tools.",
+      "done": "Back to Generate",
+      "modelTitle": "Choose a model for the assistant",
+      "modelsDescription": "Only models that can call tools and that chat can use are listed. Your choice is remembered, and you can change it at any time.",
+      "modelsTitle": "Models you can use",
+      "noModels": "No model can be used yet. Continue with ChatGPT above, or add a model under model connections.",
+      "openConnections": "Open model connections",
+      "otherTitle": "Other models",
+      "title": "Set up Generate"
+    },
+    "transcript": {
+      "answer": "{{question}} — {{answer}}",
+      "emptyDescription": "Say what the Avatar should do, such as “a shy little wave”. The assistant writes a draft, checks it and plays it in the preview.",
+      "emptyTitle": "Describe a Gesture",
+      "failed": "The assistant could not finish this request.",
+      "loadFailed": "This conversation could not be loaded.",
+      "loading": "Loading the conversation…",
+      "scrollToLatest": "Scroll to the latest message",
+      "skippedQuestions": "Skipped the questions.",
+      "stopped": "Stopped. Drafts finished so far are kept."
+    },
+    "warnings": {
+      "avatarOnlyExpressions": "Plays only on Avatars that have these expressions: {{names, list}}.",
+      "contact": {
+        "fail": "A hand misses the spot it is meant to touch.",
+        "warn": "A hand is slightly off the spot it is meant to touch."
+      },
+      "feet": {
+        "fail": "A planted foot slides or lifts.",
+        "warn": "A planted foot shifts slightly."
+      },
+      "fingers": {
+        "fail": "Fingers pass through each other.",
+        "warn": "Fingers come close to passing through each other."
+      },
+      "intersection": {
+        "fail": "Body parts pass through each other.",
+        "warn": "Body parts come close to passing through each other."
+      },
+      "issue": "Part of the clip is not valid.",
+      "issueAt": "{{path}}: {{message}}",
+      "loopSeam": {
+        "fail": "The end of the loop does not match its start.",
+        "warn": "The loop jumps a little where it repeats."
+      },
+      "missingExpressions": "The chosen Avatar cannot show these expressions: {{names, list}}.",
+      "oscillation": {
+        "fail": "A body part shakes back and forth too fast.",
+        "warn": "A body part moves back and forth quickly."
+      },
+      "parity": {
+        "fail": "The motion comes out differently on the two Included Avatars.",
+        "warn": "The motion comes out slightly differently on the two Included Avatars."
+      },
+      "pose": {
+        "fail": "A pose the draft uses could not be found.",
+        "warn": "A pose the draft uses may not look right."
+      },
+      "range": {
+        "fail": "A joint bends further than a body can.",
+        "warn": "A joint bends further than looks natural."
+      },
+      "smoothness": {
+        "fail": "A movement jerks sharply.",
+        "warn": "A movement is a little abrupt."
+      },
+      "unchecked": "This version was not checked.",
+      "unknown": {
+        "fail": "A motion check failed.",
+        "warn": "A motion check raised a warning."
+      },
+      "where": {
+        "at": "At {{time}} s",
+        "avatar": "On {{avatar}}",
+        "avatarWhen": "On {{avatar}} · {{when}}",
+        "range": "{{from}}–{{to}} s"
+      }
+    }
+  },
   "library": {
     "content": {
       "nonPortableReason": "Included with this app for use here only. It can't be customized, copied or exported.",
@@ -3792,6 +4027,37 @@ export default interface Resources {
         }
       }
     },
+    "delete": {
+      "avatarPortrait": "Its generated portrait is removed too, unless something else uses it.",
+      "changed": "This item changed. Review it and try again.",
+      "checkFailed": "This item couldn't be checked. Close this and try again.",
+      "checking": "Checking whether anything uses it…",
+      "deleted": "“{{name}}” deleted.",
+      "description": "This {{kind}} and its Local files will be removed. This can't be undone.",
+      "failed": "“{{name}}” could not be deleted. Try again.",
+      "inUse": {
+        "animaAppearance": "Used as {{name}}'s profile or background image.",
+        "animaAvatar": "Used as {{name}}'s Avatar.",
+        "animaGesture": "Equipped as one of {{name}}'s Gestures.",
+        "animaIdle": "In {{name}}'s Idle pool.",
+        "animaMusic": "Used as {{name}}'s music.",
+        "animaReaction": "In a Reaction cell of {{name}}'s Behavior.",
+        "animaVoice": "Used as {{name}}'s voice.",
+        "content": "“{{name}}” depends on it.",
+        "freeAppearance": "To delete it, first choose another image in each Anima's Appearance, which opens from the Anima's picture on its page.",
+        "freeAvatar": "To delete it, first choose another Avatar with Change Avatar in each Anima's Settings tab.",
+        "freeBehavior": "To delete it, first remove it from each Anima's Behavior.",
+        "freeContent": "To delete it, first delete the items that depend on it.",
+        "freeMusic": "Music can't be changed in the app, so it can't be deleted here.",
+        "freeVoice": "To delete it, first choose another voice under Voices in each Anima's Behavior tab.",
+        "heading": "It's in use, so it can't be deleted:",
+        "more": "It may have more uses than these.",
+        "other": "Used by {{name}}."
+      },
+      "noRevision": "Its files couldn't be read, so it can't be deleted here. Fix or remove its files, then Retry scan.",
+      "title": "Delete “{{name}}”?",
+      "unavailable": "This item is no longer available to delete. It may have been deleted already."
+    },
     "filters": {
       "all": "All",
       "allStatuses": "All statuses",
@@ -3831,11 +4097,13 @@ export default interface Resources {
         "avatarSettings": "Avatar settings",
         "avatarSettingsShort": "Settings",
         "createAnima": "Create Anima",
+        "delete": "Delete",
         "draft": "Draft",
         "edit": "Edit",
         "manage": "Add / Manage",
         "manageShort": "Manage",
         "manageSound": "Manage sound",
+        "more": "More actions for {{name}}",
         "notEditable": "Not editable",
         "play": "Play",
         "preview": "Preview",
@@ -3847,6 +4115,26 @@ export default interface Resources {
         "description": "Settings for {{name}}. They apply wherever this Avatar is used.",
         "diagnostics": "See what Animama found in this Avatar, and copy a report for support.",
         "diagnosticsOnly": "See what Animama found in {{name}}.",
+        "model": {
+          "cancel": "Cancel",
+          "changed": "This Avatar changed since you chose the file. Check the details below and replace again.",
+          "checking": "Checking file…",
+          "confirm": "Replace",
+          "confirmTitle": "Replace the model with {{file}} ({{size}})?",
+          "description": "Replace this Avatar's VRM with an updated file. Its name and settings stay.",
+          "faceParts": "The face part fixes saved for the current file stop applying, and face parts are detected again.",
+          "invalid": "This file cannot be used as a VRM.",
+          "keeps": "Each Anima keeps its Gestures, Reactions, Idle and voice. Animama retakes the Avatar's portrait from the new model, unless the portrait was imported.",
+          "label": "Model file",
+          "replace": "Replace VRM",
+          "replaced": "{{name}} now uses the new model.",
+          "replacing": "Replacing…",
+          "unreadable": "This Avatar's details could not be read. Close and reopen its settings to try again.",
+          "unused": "No Anima uses this Avatar yet.",
+          "usedBy_one": "{{names}} uses this Avatar and will switch to the new model the next time its chat loads.",
+          "usedBy_other": "{{names}} use this Avatar and will switch to the new model the next time their chats load.",
+          "usersUnknown": "Every Anima that uses this Avatar will switch to the new model the next time its chat loads."
+        },
         "title": "Avatar settings"
       },
       "groups": {
@@ -4112,11 +4400,7 @@ export default interface Resources {
       "yourPackage": "Your package"
     },
     "sound": {
-      "cancel": "Cancel",
       "changed": "This sound changed. Close and reopen it before saving.",
-      "confirmDelete": "Confirm delete",
-      "confirmDeleteQuestion": "Delete “{{name}}”? Sounds still used by other content cannot be deleted.",
-      "delete": "Delete",
       "description": "Rename this sound or replace its audio in your Library.",
       "name": "Name",
       "readOnly": "Included sounds are read-only.",
@@ -4606,7 +4890,7 @@ export default interface Resources {
       "confirmation": {
         "background": "Also let automatic memory updates use my plan",
         "backgroundHint": "You can change this later in App Settings → Models.",
-        "description": "Eligible AI requests in Animama now use your ChatGPT plan: chats with plan models, chat titles and summaries, and memory updates you start. Review and limit this usage in ChatGPT's settings.",
+        "description": "Eligible AI requests in Animama now use your ChatGPT plan: chats with plan models, chat titles and summaries, memory updates you start, and drafts the assistant writes on the Generate page with a plan model. Review and limit this usage in ChatGPT's settings.",
         "gotIt": "Got it",
         "title": "You're using your ChatGPT plan"
       },
@@ -5972,11 +6256,6 @@ export default interface Resources {
       "copyJson": "Copy JSON",
       "current": "Current",
       "defaultName": "New Pose",
-      "delete": {
-        "confirm": "Delete \"{{name}}\" from Local content?",
-        "deleted": "Local pose deleted.",
-        "failed": "Could not delete this pose."
-      },
       "download": "Download",
       "draftName": "Draft name",
       "empty": "No Included or Local poses are available.",
@@ -6224,6 +6503,35 @@ export default interface Resources {
           "value": "{{percent}}%"
         }
       },
+      "avatarPicker": {
+        "cancel": "Cancel",
+        "cancelUpload": "Cancel upload",
+        "changeFailed": "The Avatar could not be changed. Try again.",
+        "changed": "{{anima}} now uses {{avatar}}.",
+        "changedElsewhere": "This Anima changed elsewhere. Check the current Avatar and try again.",
+        "changedNextLoad": "{{anima}} now uses {{avatar}}. This chat shows it the next time it loads.",
+        "current": "Current",
+        "description": "Choose the Avatar {{name}} appears as. Its identity, memories, chats, Gestures, Reactions, Idle and voice stay the same.",
+        "groupLabel": "Avatars",
+        "included": "Included",
+        "loadFailed": "The Avatars could not be loaded.",
+        "loading": "Loading Avatars…",
+        "local": "My Content",
+        "nameUsed": "An Avatar already uses this name. Choose another name.",
+        "noMatches": "No Avatars match this search.",
+        "readFailed": "This file could not be read as a VRM.",
+        "retry": "Retry",
+        "saveFailed": "The Avatar could not be saved. Try again.",
+        "saveUpload": "Save Avatar",
+        "search": "Search Avatars",
+        "title": "Change Avatar",
+        "upload": "Upload VRM",
+        "uploadFile": "{{file}} ({{size}})",
+        "uploadName": "Avatar name",
+        "use": "Use Avatar",
+        "using": "Changing…",
+        "waitForReply": "{{name}} is replying. Change the Avatar when the reply ends."
+      },
       "choices": {
         "appDefaultOff": "App default (Off)",
         "appDefaultOn": "App default (On)",
@@ -6236,6 +6544,12 @@ export default interface Resources {
         "memory": "Memory"
       },
       "rows": {
+        "avatar_choice": {
+          "current": "Uses {{name}}. Changing it keeps this Anima's identity, memories, chats, Actions and voice.",
+          "description": "The Avatar this Anima appears as.",
+          "label": "Avatar",
+          "open": "Change Avatar"
+        },
         "avatar_diagnostics": {
           "description": "See what Animama found in this Anima's Avatar, and copy a report for support.",
           "label": "Avatar diagnostics",
@@ -6826,9 +7140,27 @@ export default interface Resources {
     "create": {
       "anima": "Anima",
       "effects": "Effects",
+      "generate": "Generate",
       "gesture": "Gesture",
       "label": "Create",
       "reaction": "Reaction"
+    },
+    "delete": {
+      "anima": {
+        "chatCount_one": "{{name}} has {{count}} chat.",
+        "chatCount_other": "{{name}} has {{count}} chats.",
+        "deleted": "{{name}} deleted.",
+        "description": "Its chats and their messages, its Anima memory files (IDENTITY.md and MEMORIES.md) and any images only its chats use will be deleted. Shared memories and Library content are kept.",
+        "failed": "{{name}} could not be deleted. Try again.",
+        "title": "Delete {{name}}?"
+      },
+      "chat": {
+        "deleted": "Chat deleted.",
+        "description": "“{{title}}” and its messages will be deleted, along with any images only this chat uses. Memories already saved from it are kept.",
+        "failed": "The chat could not be deleted. Try again.",
+        "title": "Delete chat?"
+      },
+      "replyStopping": "The reply is still stopping. Try again in a moment."
     },
     "links": {
       "animas": "Animas",
@@ -6838,6 +7170,16 @@ export default interface Resources {
       "search": "Search"
     },
     "open": "Open sidebar",
+    "rowMenu": {
+      "delete": "Delete",
+      "more": "More actions for {{name}}",
+      "pin": "Pin",
+      "pinFailed": "{{name}} could not be pinned. Try again.",
+      "pinned": "Pinned",
+      "pinnedName": "{{name}}, pinned",
+      "unpin": "Unpin",
+      "unpinFailed": "{{name}} could not be unpinned. Try again."
+    },
     "search": {
       "close": "Close search",
       "description": "Search persisted chat messages.",

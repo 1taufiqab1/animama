@@ -9,6 +9,11 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "@tanstack/react-router";
+import { toast } from "sonner";
+import {
+  useAvatarPortraitVersionStore,
+  versionedPortraitUrl,
+} from "@/stores/avatar-portrait-version-store";
 import {
   ChevronDown,
   ChevronRight,
@@ -27,6 +32,7 @@ import {
 } from "lucide-react";
 
 import type {
+  ContentKind,
   PyAvatarCatalogItem,
   PyCatalogViewItem,
 } from "@/lib/content/catalogTypes";
@@ -35,7 +41,11 @@ import {
   previewTypedCatalogItem,
 } from "@/lib/content/catalogApi";
 import { typedActionPreview } from "@/lib/content/typedPreviewAdapters";
-import { avatarPreviewTarget } from "@/lib/content/avatarPreviewTarget";
+import {
+  avatarPreviewPortraitRetake,
+  avatarPreviewTarget,
+  readAvatarContent,
+} from "@/lib/content/avatarPreviewTarget";
 import { componentPreviewTarget } from "@/lib/content/componentPreviewTarget";
 import {
   contentInventoryGroups,
@@ -69,6 +79,11 @@ import {
   TooltipTrigger,
 } from "@/ui/components/tooltip";
 import { UnavailableAction } from "@/ui/components/unavailable-action";
+import type { DeleteFocusTargets } from "@/ui/components/useDeleteReturnFocus";
+import {
+  ContentDeleteDialog,
+  type ContentToDelete,
+} from "@/ui/content-delete/ContentDeleteDialog";
 import { SoundPickerPreview } from "@/ui/sound-preview/SoundPickerPreview";
 import {
   ActionManageDialog,
@@ -80,11 +95,23 @@ import {
 } from "./LibraryAvatarSettingsDialog";
 import { LibrarySoundDialog } from "./LibrarySoundDialog";
 import { LibraryFilterMenu } from "./LibraryFilterMenu";
+import { LibraryItemMenu } from "./LibraryItemMenu";
 import { LibraryProductRow, type LibraryLayout } from "./LibraryProductRow";
 import { useLibraryLayout } from "./useLibraryLayout";
 import { useSearchDraft } from "./useSearchDraft";
 
 type SearchUpdate = (update: Partial<ContentLibrarySearch>) => void;
+
+/** The content kind each Library product family deletes as. */
+const CARD_CONTENT_KINDS = {
+  gesture: "gesture",
+  reaction: "reaction",
+  pose: "pose",
+  particle: "particle_effect",
+  "avatar-effect": "avatar_effect",
+  scene: "scene_effect",
+  sound: "sound_effect",
+} as const satisfies Record<LibraryProductCard["family"], ContentKind>;
 
 function ProductGroup({
   id,
@@ -124,7 +151,8 @@ function ProductGroup({
         </button>
       </h2>
       {expanded ? (
-        <div id={contentId} className="space-y-3">
+        // Item menus find a surviving item here after a delete.
+        <div id={contentId} data-library-group-items="" className="space-y-3">
           <div
             className={
               layout === "grid"
@@ -205,12 +233,15 @@ function ProductRow({
   card,
   onPreview,
   onManage,
+  onDelete,
   previewing = false,
   layout,
 }: {
   card: LibraryProductCard;
   onPreview: () => void;
   onManage?: () => void;
+  /** Open the delete confirmation; offered only for deletable Local items. */
+  onDelete: (focus: DeleteFocusTargets) => void;
   previewing?: boolean;
   layout: LibraryLayout;
 }) {
@@ -362,6 +393,9 @@ function ProductRow({
               </Button>
             </ActionTooltip>
           ) : null}
+          {policy.delete ? (
+            <LibraryItemMenu name={card.name} onDelete={onDelete} />
+          ) : null}
         </>
       }
     />
@@ -457,12 +491,17 @@ export function LibraryContentInventory({
     sort: search.sort,
     enabled: includes("avatars"),
   });
+  // A portrait retaken this session (after Replace VRM) keeps its URL.
+  const portraitVersions = useAvatarPortraitVersionStore(
+    (state) => state.versions,
+  );
   const [avatarSettings, setAvatarSettings] =
     useState<LibraryAvatarTarget | null>(null);
   const [managedSound, setManagedSound] = useState<PyCatalogViewItem | null>(
     null,
   );
   const [manage, setManage] = useState<ManageActionTarget | null>(null);
+  const [deleting, setDeleting] = useState<ContentToDelete | null>(null);
   const [previewingId, setPreviewingId] = useState<string | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const soundPreview = useMemo(
@@ -563,16 +602,31 @@ export function LibraryContentInventory({
       );
     }
   };
-  const previewAvatar = async (avatar: PyAvatarCatalogItem) => {
+  const previewAvatar = async (
+    avatar: Pick<PyAvatarCatalogItem, "catalog_item_id" | "name" | "origin">,
+  ) => {
     if (!avatar.catalog_item_id) return;
     soundPreview.stop();
-    const preview = await previewCatalogItem(
-      apiClient,
-      avatar.catalog_item_id,
-      undefined,
-      "avatar",
+    // A Local Avatar whose portrait shows another revision (a replaced model)
+    // gets a new one from the Dock; a failed read only skips that.
+    const [preview, content] = await Promise.all([
+      previewCatalogItem(
+        apiClient,
+        avatar.catalog_item_id,
+        undefined,
+        "avatar",
+      ),
+      avatar.origin === "local"
+        ? readAvatarContent(apiClient, avatar.catalog_item_id).catch(() => null)
+        : null,
+    ]);
+    openPreview(
+      avatarPreviewTarget(
+        preview,
+        avatar.name,
+        avatarPreviewPortraitRetake(preview, content),
+      ),
     );
-    openPreview(avatarPreviewTarget(preview, avatar.name));
   };
   const manageCard = (card: LibraryProductCard) =>
     card.source &&
@@ -613,6 +667,16 @@ export function LibraryContentInventory({
                 }
               : undefined
         }
+        onDelete={(focus) => {
+          soundPreview.stop();
+          setDeleting({
+            itemId: card.itemId,
+            kind: CARD_CONTENT_KINDS[card.family],
+            name: card.name,
+            revision: card.revision ?? null,
+            focus,
+          });
+        }}
       />
     ));
 
@@ -741,7 +805,12 @@ export function LibraryContentInventory({
                 <LibraryProductRow
                   key={avatar.avatar_id}
                   layout={layout}
-                  portraitUrl={avatar.preview_url}
+                  portraitUrl={versionedPortraitUrl(
+                    avatar.preview_url,
+                    avatar.catalog_item_id
+                      ? portraitVersions[avatar.catalog_item_id]
+                      : undefined,
+                  )}
                   row={{
                     family: "avatar",
                     name: avatar.name,
@@ -850,6 +919,22 @@ export function LibraryContentInventory({
                           </Button>
                         </ActionTooltip>
                       )}
+                      {avatar.origin === "local" && avatar.catalog_item_id ? (
+                        <LibraryItemMenu
+                          name={avatar.name}
+                          onDelete={(focus) => {
+                            soundPreview.stop();
+                            // Avatar rows carry no revision; the dialog reads it.
+                            setDeleting({
+                              itemId: avatar.catalog_item_id!,
+                              kind: "avatar",
+                              name: avatar.name,
+                              revision: null,
+                              focus,
+                            });
+                          }}
+                        />
+                      ) : null}
                     </>
                   }
                 />
@@ -898,6 +983,20 @@ export function LibraryContentInventory({
           key={avatarSettings.itemId}
           avatar={avatarSettings}
           onClose={() => setAvatarSettings(null)}
+          onReplaced={(saved) => {
+            setAvatarSettings(null);
+            toast.success(
+              t("inventory.avatarSettings.model.replaced", {
+                name: avatarSettings.name,
+              }),
+            );
+            // Show the new model, which also retakes its portrait.
+            void previewAvatar({
+              catalog_item_id: saved.item_id,
+              name: avatarSettings.name,
+              origin: "local",
+            });
+          }}
         />
       ) : null}
       {managedSound ? (
@@ -907,6 +1006,7 @@ export function LibraryContentInventory({
           onClose={() => setManagedSound(null)}
         />
       ) : null}
+      <ContentDeleteDialog item={deleting} onClose={() => setDeleting(null)} />
       <ActionManageDialog
         open={Boolean(manage)}
         onOpenChange={(open) => {

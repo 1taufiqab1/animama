@@ -2,8 +2,8 @@
 
 The release tools build signed macOS 15+ Apple-silicon candidates and support
 guarded updates, upgrade snapshots and installed-artifact smoke tests.
-Signed macOS preview builds 0.1.0 to 0.1.4 and stable releases 0.1.4 and 0.1.5
-are published; the macOS update feed (`latest-mac.yml`) serves 0.1.5. Windows
+Signed macOS preview builds 0.1.0 to 0.1.4 and stable releases 0.1.4, 0.1.5 and
+0.1.7 are published; the macOS update feed (`latest-mac.yml`) serves 0.1.7. Windows
 0.1.6 is published as a preview and as the first Windows stable release; the
 Windows update feed (`latest.yml`) serves 0.1.6.
 Animama's prebuilt distribution ends before 2027-01-01: the final
@@ -862,7 +862,7 @@ steps, each with its own approval:
 4. **Animama Cloud follow-ups.** Its landing download links, hosted privacy
    terms, operator dashboard download analytics and its copy of
    `included-content-attribution.txt` need the same change, and its next
-   repin admits `local-http` 25 and `runtime-contracts` 0.25.0.
+   repin admits `local-http` 27 and `runtime-contracts` 0.27.0.
 
 Before the cut-off, a revert restores updates and downloads for a new build;
 after it, reconnecting the custom domain restores service while the bucket
