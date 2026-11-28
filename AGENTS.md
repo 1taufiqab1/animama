@@ -321,6 +321,21 @@ practical. After changes, rerun affected checks; do not repeat unchanged passing
 checks without a reason. Use read-only checks such as `make format-check` to
 verify formatting, rather than commands that rewrite files.
 
+Delete a flaky test as soon as you find one. A test is flaky when it fails
+intermittently without your change too: on `main` or in runs of unrelated
+changes, often only under machine load. Do not keep it with retries, longer
+timeouts or skip lists, and do not spend a task diagnosing it. Remove the flaky
+case (the whole file only when every case in it is flaky) in its own small
+`test:` PR, not in the change it disrupted, and name the behavior it covered in
+that PR; the disrupted change records the failure and links that PR. When the
+failure moves to whichever case runs first after you remove one, the shared
+setup is flaky, not the cases: fix that setup in the same kind of PR, such as
+warming a cold cache before the first case, instead of deleting more cases. If
+the failure points at the app rather than test timing, such as a navigation
+that never finishes, also open an issue for that bug. A test your change adds
+or edits, or one that fails only with your change, is not flaky: fix the
+change.
+
 Hosted validation runs on the owner's own PR only when it carries the `ci:run`
 label (the ordinary selected checks) or `ci:full` (every suite), and merges to
 `main` start no run. When the machine is under heavy load, meaning
