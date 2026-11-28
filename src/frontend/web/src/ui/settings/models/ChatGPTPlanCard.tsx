@@ -164,8 +164,11 @@ export function ChatGPTPlanCard({
       <p className="text-muted-foreground text-sm">
         {t("chatgptPlan.description")}
       </p>
-      {/* The vault holds this sign-in's key, so it is only as safe as the vault. */}
-      <DesktopKeyStorageNote warning={t("chatgptPlan.unprotected")} />
+      {/* The vault holds this sign-in's key, so it is only as safe as the
+          vault. Where no sign-in can be kept, nothing is saved to warn about. */}
+      {plan.unavailable_reason === "secure_storage_unavailable" ? null : (
+        <DesktopKeyStorageNote warning={t("chatgptPlan.unprotected")} />
+      )}
 
       {plan.sign_in_pending ? (
         <div className="space-y-2" role="status">

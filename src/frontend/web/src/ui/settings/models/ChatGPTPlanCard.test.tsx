@@ -192,6 +192,20 @@ describe("ChatGPTPlanCard", () => {
     await renderOnDesktop(<ChatGPTPlanCard />);
     expect(document.body.textContent).toContain("person@example.test");
     expect(document.body.textContent).toContain(notice);
+    act(() => root?.unmount());
+
+    // No sign-in can be kept at all, so nothing is saved to warn about.
+    mocks.status = {
+      ...SIGNED_OUT,
+      sign_in_available: false,
+      unavailable_reason: "secure_storage_unavailable",
+    };
+    client.clear();
+    await renderOnDesktop(<ChatGPTPlanCard />);
+    expect(document.body.textContent).toContain(
+      "Secure storage isn't available",
+    );
+    expect(document.body.textContent).not.toContain(notice);
   });
 
   it("starts a sign-in in the browser and waits for it", async () => {
