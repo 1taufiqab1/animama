@@ -471,6 +471,7 @@
       "update_pack_operation_active": "機能パックの変更が完了するまで待ってから再試行してください。",
       "update_pack_references_blocked": "このアップデートでは、参照中の拡張同梱コンテンツを維持できません。互換性のあるパックをインストールするか、それらの参照を外してから再試行してください。"
     },
+    "opensInBrowser": "（ブラウザーで開きます）",
     "progress": "アップデートのダウンロード",
     "restartWarning": "未保存の編集を先に保存してください。再起動するとコンパニオンウィンドウが閉じ、インストール前にローカルサービスが停止します。",
     "sizes": "ダウンロード {{download}} バイト · 必要な空き容量 {{free}} バイト",
@@ -484,7 +485,8 @@
       "up_to_date": "最新の状態です。"
     },
     "title": "デスクトップのアップデート",
-    "versionTitle": "Animama {{version}}"
+    "versionTitle": "Animama {{version}}",
+    "whatsNew": "{{version}} の変更内容"
   },
   "voice": {
     "capabilitiesFailed": "音声機能を確認できませんでした。設定を開き直して再試行してください。",

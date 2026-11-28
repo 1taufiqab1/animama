@@ -6878,6 +6878,7 @@ export default interface Resources {
         "update_pack_operation_active": "Wait for the feature pack change to finish, then retry.",
         "update_pack_references_blocked": "This update cannot keep your referenced Expanded Included content. Install a compatible pack or remove those references before retrying."
       },
+      "opensInBrowser": "(opens in your browser)",
       "progress": "Update download",
       "restartWarning": "Save unfinished edits first. Restart closes companion windows and stops local services before installing.",
       "sizes": "{{download}} bytes download · {{free}} bytes free space required",
@@ -6891,7 +6892,8 @@ export default interface Resources {
         "up_to_date": "You’re up to date."
       },
       "title": "Desktop updates",
-      "versionTitle": "Animama {{version}}"
+      "versionTitle": "Animama {{version}}",
+      "whatsNew": "What’s new in {{version}}"
     },
     "voice": {
       "capabilitiesFailed": "Could not check speech capabilities. Reopen Settings to retry.",

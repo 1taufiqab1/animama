@@ -469,6 +469,7 @@
       "update_pack_operation_active": "请等待功能包更改完成，然后重试。",
       "update_pack_references_blocked": "此更新无法保留你引用的扩展内置内容。请安装兼容的功能包或移除这些引用后再重试。"
     },
+    "opensInBrowser": "（在浏览器中打开）",
     "progress": "更新下载",
     "restartWarning": "请先保存未完成的编辑。重启会关闭伙伴窗口，并在安装前停止本地服务。",
     "sizes": "下载 {{download}} 字节 · 需要 {{free}} 字节可用空间",
@@ -482,7 +483,8 @@
       "up_to_date": "已是最新版本。"
     },
     "title": "桌面版更新",
-    "versionTitle": "Animama {{version}}"
+    "versionTitle": "Animama {{version}}",
+    "whatsNew": "{{version}} 更新内容"
   },
   "voice": {
     "capabilitiesFailed": "无法检查语音功能。请重新打开设置以重试。",

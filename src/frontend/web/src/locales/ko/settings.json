@@ -469,6 +469,7 @@
       "update_pack_operation_active": "기능 팩 변경이 끝날 때까지 기다린 후 다시 시도하세요.",
       "update_pack_references_blocked": "이 업데이트는 참조 중인 확장 기본 제공 콘텐츠를 유지할 수 없습니다. 호환되는 팩을 설치하거나 해당 참조를 제거한 후 다시 시도하세요."
     },
+    "opensInBrowser": "(브라우저에서 열림)",
     "progress": "업데이트 다운로드",
     "restartWarning": "저장하지 않은 편집 내용을 먼저 저장하세요. 다시 시작하면 설치 전에 컴패니언 창이 닫히고 로컬 서비스가 중지됩니다.",
     "sizes": "다운로드 {{download}}바이트 · 필요한 여유 공간 {{free}}바이트",
@@ -482,7 +483,8 @@
       "up_to_date": "최신 버전입니다."
     },
     "title": "데스크톱 업데이트",
-    "versionTitle": "Animama {{version}}"
+    "versionTitle": "Animama {{version}}",
+    "whatsNew": "{{version}} 변경 사항"
   },
   "voice": {
     "capabilitiesFailed": "음성 기능을 확인하지 못했습니다. 설정을 다시 열어 다시 시도하세요.",
