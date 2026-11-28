@@ -437,6 +437,11 @@
       "toggle_voice_mute": "ミュートの切り替え"
     },
     "groupDescription": "プッシュトゥトークにはマウスボタンも使えます。",
+    "inputMonitoring": {
+      "allow": "許可",
+      "note": "プッシュトゥトークで、ほかのアプリが前面にあるときにショートカットを検知するには、macOS の「入力監視」が必要です。ほかのショートカットは入力監視なしで使えます。",
+      "openSettings": "「入力監視」の設定を開く"
+    },
     "issues": {
       "in_use": "{{action}} で既に使われています。",
       "modifier_required": "修飾キーを 1 つ以上含むショートカットを選んでください。",

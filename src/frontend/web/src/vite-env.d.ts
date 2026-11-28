@@ -130,6 +130,8 @@ interface Window {
         context: Partial<DesktopShortcutsContext>,
       ): Promise<DesktopShortcutsStatus>;
       requestPermissions(): Promise<DesktopShortcutsStatus>;
+      /** Opens macOS Input Monitoring settings; a no-op elsewhere. */
+      openPermissionSettings?(): Promise<void>;
       getStatus(): Promise<DesktopShortcutsStatus>;
       onEvent(callback: (event: DesktopShortcutEvent) => void): () => void;
       onStatusChange(

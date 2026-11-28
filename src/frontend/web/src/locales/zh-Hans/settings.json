@@ -435,6 +435,11 @@
       "toggle_voice_mute": "切换静音"
     },
     "groupDescription": "按键说话也支持鼠标按键。",
+    "inputMonitoring": {
+      "allow": "允许",
+      "note": "按键说话需要 macOS 的“输入监控”权限，才能在其他应用位于前台时识别其快捷键。其他快捷键无需此权限即可使用。",
+      "openSettings": "打开“输入监控”设置"
+    },
     "issues": {
       "in_use": "已被“{{action}}”使用。",
       "modifier_required": "请选择至少包含一个修饰键的快捷键。",
