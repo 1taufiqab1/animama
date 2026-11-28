@@ -5,6 +5,31 @@ import { toast } from "sonner";
 import { useRuntimePlatform } from "@/platform/RuntimePlatformProvider";
 import type { DesktopShortcutMap } from "@/lib/settings/desktop-shortcuts";
 
+/**
+ * Set once Animama has asked macOS for Input Monitoring. macOS shows its own
+ * prompt only once, so later Voice Mode sessions stay quiet and Settings >
+ * Shortcuts offers the way to grant it instead.
+ */
+export const INPUT_MONITORING_REQUESTED_KEY =
+  "animama.desktop.inputMonitoringRequested";
+
+function inputMonitoringRequested(): boolean {
+  try {
+    return localStorage.getItem(INPUT_MONITORING_REQUESTED_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function markInputMonitoringRequested(): void {
+  try {
+    localStorage.setItem(INPUT_MONITORING_REQUESTED_KEY, "1");
+  } catch {
+    // Without storage the request may repeat once per session; macOS still
+    // shows its prompt at most once.
+  }
+}
+
 type UseDesktopVoiceShortcutsArgs = {
   shortcuts: DesktopShortcutMap;
   quickChatAvailable?: boolean;
@@ -159,14 +184,11 @@ export function useDesktopVoiceShortcuts({
   useEffect(() => {
     if (!platform.isDesktop || !platform.desktopBridge.shortcuts) return;
     const bridge = platform.desktopBridge.shortcuts;
+    // Configuring never asks for Input Monitoring: Press to talk only works
+    // in Voice Mode, so the request waits until Voice Mode starts.
     void bridge
       .configure({ shortcuts })
-      .then((status) => {
-        handleStatus(status);
-        if (status.requiresPermission) {
-          void bridge.requestPermissions();
-        }
-      })
+      .then(handleStatus)
       .catch((error: unknown) => {
         const t = getI18n().getFixedT(null, "app");
         reportStatusError(
@@ -187,7 +209,21 @@ export function useDesktopVoiceShortcuts({
         voiceModeActive,
         ttsAudioActive,
       })
-      .then(handleStatus)
+      .then((status) => {
+        handleStatus(status);
+        if (
+          voiceModeActive &&
+          status.requiresPermission &&
+          !inputMonitoringRequested()
+        ) {
+          markInputMonitoringRequested();
+          const t = getI18n().getFixedT(null, "app");
+          toast.info(t("shortcuts.inputMonitoring.title"), {
+            description: t("shortcuts.inputMonitoring.description"),
+          });
+          void bridge.requestPermissions().then(handleStatus, () => undefined);
+        }
+      })
       .catch((error: unknown) => {
         const t = getI18n().getFixedT(null, "app");
         reportStatusError(

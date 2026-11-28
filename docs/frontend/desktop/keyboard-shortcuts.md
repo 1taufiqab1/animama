@@ -93,6 +93,11 @@ also accepts mouse button input, including extra mouse buttons. Mouse shortcuts
 are intentionally rejected for the one-shot rows because Electron
 `globalShortcut` only supports keyboard accelerators.
 
+On macOS, when Press to talk lacks Input Monitoring, its row explains why
+and offers **Allow**, which shows the operating system's prompt if it was never
+answered, and **Open Input Monitoring settings**, the only way to grant it after
+a denial. The row rechecks the permission when the window regains focus.
+
 The settings modal sets `shortcutCaptureActive` while a shortcut is being
 recorded. The main process pauses shortcut handling during that window so the
 recording control can receive the input first.
@@ -225,8 +230,13 @@ type DesktopShortcutsStatus = {
 The renderer shows a toast when `error` is set. If the first-party addon fails
 to load or start, one-shot shortcuts can still work because they remain
 registered through Electron `globalShortcut`. On macOS, `requiresPermission`
-is true until Animama has Input Monitoring permission; the permission request
-uses the operating-system API and never opens an arbitrary settings URL.
+is true until Animama has Input Monitoring permission. Opening the app never
+asks for it: the chat requests it the first time Voice Mode starts while it is
+missing, with a toast explaining why, and records that in `localStorage`
+(`animama.desktop.inputMonitoringRequested`) so later sessions stay quiet,
+because macOS shows its prompt only once. The request uses the operating-system
+API; `openPermissionSettings` opens only the fixed Privacy & Security >
+Input Monitoring pane, for the main window, and does nothing on other platforms.
 
 ## Packaging
 
@@ -360,8 +370,8 @@ installed offline speech CPU model and microphone permission; if unavailable, re
 affected steps as blocked instead of substituting mocked voice state.
 
 1. Begin in a separate test account without Input Monitoring permission for this
-   application. Open an Anima chat and enable desktop shortcuts. Decline the
-   normal OS permission request. Verify global hold capture is unavailable and
+   application. Open an Anima chat and confirm no permission prompt appears.
+   Start Voice Mode and decline the normal OS permission request. Verify global hold capture is unavailable and
    shortcut status reports permission/recovery. Verify a one-shot shortcut such
    as Quick Chat still works. Record the actual prompt/status; do not inject
    events or bypass the permission check.

@@ -441,6 +441,11 @@
       "toggle_voice_mute": "Toggle mute"
     },
     "groupDescription": "Press to talk also supports a mouse button.",
+    "inputMonitoring": {
+      "allow": "Allow",
+      "note": "Press to talk needs macOS Input Monitoring to notice its shortcut while another app is in front. Your other shortcuts work without it.",
+      "openSettings": "Open Input Monitoring settings"
+    },
     "issues": {
       "in_use": "Already used by {{action}}.",
       "modifier_required": "Choose a shortcut with at least one modifier.",

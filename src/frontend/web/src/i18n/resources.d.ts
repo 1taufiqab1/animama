@@ -1362,6 +1362,10 @@ export default interface Resources {
     },
     "shortcuts": {
       "configureFailed": "Failed to configure desktop shortcuts.",
+      "inputMonitoring": {
+        "description": "macOS will ask to let Animama receive keystrokes, so that holding the Press to talk shortcut can unmute Voice Mode while another app is in front. Animama reacts only to that shortcut.",
+        "title": "Press to talk needs Input Monitoring"
+      },
       "unavailable": "Desktop shortcut unavailable",
       "unmuteFailed": "Failed to unmute Voice Mode for Press to talk.",
       "updateFailed": "Failed to update desktop shortcut state."
@@ -6844,6 +6848,11 @@ export default interface Resources {
         "toggle_voice_mute": "Toggle mute"
       },
       "groupDescription": "Press to talk also supports a mouse button.",
+      "inputMonitoring": {
+        "allow": "Allow",
+        "note": "Press to talk needs macOS Input Monitoring to notice its shortcut while another app is in front. Your other shortcuts work without it.",
+        "openSettings": "Open Input Monitoring settings"
+      },
       "issues": {
         "in_use": "Already used by {{action}}.",
         "modifier_required": "Choose a shortcut with at least one modifier.",

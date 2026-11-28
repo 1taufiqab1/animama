@@ -435,6 +435,11 @@
       "toggle_voice_mute": "음소거 전환"
     },
     "groupDescription": "눌러서 말하기는 마우스 버튼도 지원합니다.",
+    "inputMonitoring": {
+      "allow": "허용",
+      "note": "눌러서 말하기가 다른 앱이 앞에 있을 때 단축키를 감지하려면 macOS 입력 모니터링이 필요합니다. 다른 단축키는 입력 모니터링 없이 작동합니다.",
+      "openSettings": "입력 모니터링 설정 열기"
+    },
     "issues": {
       "in_use": "이미 {{action}}에 사용 중입니다.",
       "modifier_required": "보조 키를 하나 이상 포함한 단축키를 선택하세요.",
