@@ -54,7 +54,9 @@ it merges. It stays a draft until `main` contains Windows 10 support.
 Windows 10 support reached `main` on 2026-11-25. On 2026-11-26 the branch
 merged `origin/main` at `be048d5b3` as `d3d27742d`, so the pull request now
 shows this work alone. "Merge of `main`" under the final integration review
-records the conflicts, checks and review.
+records the conflicts, checks and review. A second merge on 2026-11-28
+(`a9834ae96` as `9a2fd8fc1`) brought in the commits the macOS and Windows
+0.1.7 releases were built from, so the Linux gates run on that code.
 
 ### Where Linux is refused or missing today
 
@@ -189,8 +191,8 @@ specifications.
 - [ ] Gates G1–G4 on the reference system. Owner and hardware.
 - [ ] Gate G5, macOS and Windows unchanged. Added by the integration review
       (FI-F1) and taken up by the owner on 2026-11-24. Step 1, the macOS
-      build, passed at `6a77da29f` and again at `d3d27742d` after `main` was
-      merged. Step 2 waits for the Windows host.
+      build, passed at `6a77da29f` and again after each merge of `main`,
+      last at `9a2fd8fc1`. Step 2 waits for the Windows host.
 - [ ] Phase 7: documentation and decision record. Not started; after G1.
 - [ ] Final integration review and the single full pre-push run. The review
       of Phases 1–6 is recorded below: no code finding, one plan amendment
@@ -1721,6 +1723,11 @@ conditions. Exit 0 in four minutes; `runtime audit: OK`; `Unsigned
 development app: release/mac/Animama.app; runtime inventory: OK`. The app
 was not started.
 
+Step 1 a third time, 2026-11-28, after the second merge of `main`: commit
+`9a2fd8fc1` (tree `55625aa6eb63`), same host, command and conditions. Exit 0
+in three minutes; `runtime audit: OK`; `runtime inventory: OK`. The app was
+not started.
+
 Step 2 is open. Windows 10 support is on `main`, so it can run.
 
 ### Phase 7: documentation and decision record
@@ -1891,9 +1898,25 @@ Hosted Validation run 45885445459 on the pull request deferred every
 product step because the pull request is a draft; it is no evidence. The
 full pre-push suite has not been run.
 
+#### Second merge, 2026-11-28
+
+`origin/main` at `a9834ae96` (84 commits, through the macOS and Windows
+0.1.7 release merges) merged as `9a2fd8fc1` (tree `55625aa6eb63`) without
+conflicts. Under `src/frontend/desktop` and `src/frontend/shared` it changed
+only three release records (`release-policy.json`, `size-approvals.json`,
+`size-exceptions.json`). Checks at that tree (macOS arm64, working directory
+`src/frontend`): `pnpm desktop:test` passes with 48 files passed, 2 skipped;
+793 tests passed, 16 skipped; `pnpm desktop:check`, `pnpm check` and
+`pnpm prettier:check` pass; from `web`,
+`pnpm exec vitest run src/ui/settings src/hooks src/ui/sidebar` passes with
+49 files and 435 tests; `python3 scripts/public-release/check_source.py`
+passes; `pnpm desktop:mac:build` passes (gate G5). Not rerun: the Linux
+container suite, since no desktop source changed, and the full pre-push
+suite. No separate review: nothing was resolved by hand.
+
 #### Merge Review #1 Findings
 
-Reviewed source `d3d27742d`, both parents and the previous merge base,
+Of the first merge. Reviewed source `d3d27742d`, both parents and the previous merge base,
 high-risk tier. No blocking finding. Every line either side added to the
 conflicted files is in the merge; the only replaced lines are the three test
 adaptations, which are sound. `protect()` keeps the ChatGPT plan key when a
