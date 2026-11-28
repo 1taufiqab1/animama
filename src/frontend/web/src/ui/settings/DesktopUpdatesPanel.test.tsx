@@ -59,13 +59,22 @@ describe("desktop update consent", () => {
   it("links the offered version's release notes in the browser whenever a version is named", () => {
     const notes =
       'href="https://github.com/raymond-van/animama/releases/tag/v0.2.0" target="_blank" rel="noreferrer"';
-    const offered = { version: "0.2.0", downloadBytes: 1000, minimumFreeBytes: 2000 };
+    const offered = {
+      version: "0.2.0",
+      downloadBytes: 1000,
+      minimumFreeBytes: 2000,
+    };
     const statuses: UpdateStatus[] = [
       { state: "available", ...offered },
       { state: "downloading", ...offered, progress: 0.5 },
       { state: "downloaded", ...offered },
       { state: "restarting", version: "0.2.0" },
-      { state: "error", code: "update_download_failed", retry: "download", version: "0.2.0" },
+      {
+        state: "error",
+        code: "update_download_failed",
+        retry: "download",
+        version: "0.2.0",
+      },
     ];
     for (const status of statuses) {
       fixture.status = status;
@@ -87,9 +96,10 @@ describe("desktop update consent", () => {
     ];
     for (const status of statuses) {
       fixture.status = status;
-      expect(renderToStaticMarkup(<DesktopUpdatesPanel />), status.state).not.toContain(
-        "releases/tag",
-      );
+      expect(
+        renderToStaticMarkup(<DesktopUpdatesPanel />),
+        status.state,
+      ).not.toContain("releases/tag");
     }
   });
   it("keeps a version inside the release tag path", () => {
