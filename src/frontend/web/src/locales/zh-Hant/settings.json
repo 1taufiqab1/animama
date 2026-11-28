@@ -313,7 +313,7 @@
     },
     "progress": "{{name}}進度",
     "reloadWarning": "請先儲存未完成的編輯。啟用或移除功能包會短暫重新載入應用程式並關閉夥伴視窗。",
-    "sizes": "下載 {{download}} 位元組 · 安裝後 {{installed}} 位元組 · 需要 {{free}} 位元組可用空間",
+    "sizes": "下載 {{download}} · 安裝後 {{installed}} · 需要 {{free}} 可用空間",
     "states": {
       "downloading": "正在下載",
       "failed": "失敗",
@@ -469,9 +469,10 @@
       "update_pack_operation_active": "請等待功能包變更完成，然後再試一次。",
       "update_pack_references_blocked": "此更新無法保留你參照的擴充內建內容。請安裝相容的功能包或移除這些參照後再試一次。"
     },
+    "opensInBrowser": "（在瀏覽器中開啟）",
     "progress": "更新下載",
     "restartWarning": "請先儲存未完成的編輯。重新啟動會關閉夥伴視窗，並在安裝前停止本機服務。",
-    "sizes": "下載 {{download}} 位元組 · 需要 {{free}} 位元組可用空間",
+    "sizes": "下載 {{download}} · 需要 {{free}} 可用空間",
     "status": {
       "available": "有可用的更新。在你核准之前不會下載任何內容。",
       "checking": "正在檢查更新…",
@@ -482,7 +483,8 @@
       "up_to_date": "已是最新版本。"
     },
     "title": "桌面版更新",
-    "versionTitle": "Animama {{version}}"
+    "versionTitle": "Animama {{version}}",
+    "whatsNew": "{{version}} 更新內容"
   },
   "voice": {
     "capabilitiesFailed": "無法檢查語音功能。請重新開啟設定以重試。",

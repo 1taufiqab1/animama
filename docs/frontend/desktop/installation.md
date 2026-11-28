@@ -157,6 +157,8 @@ that stays the same for each installation; the
 [safety and crisis protocol](../../safety/crisis-protocol.md#your-data) lists
 what the desktop app sends and when. **Download update** and **Restart to
 install** are separate decisions; ordinary Quit never installs an update.
+The notice and App Settings → About link **What's new in <version>** to that
+version's release notes, which open in your browser.
 Unconfigured development builds do not have a working update feed.
 An update can refuse to proceed while a pack is busy or in-use content would
 become unavailable. Keep using the current version until the issue is resolved.
