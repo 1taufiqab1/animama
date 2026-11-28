@@ -252,7 +252,7 @@ The output is deterministic, so an unchanged source reproduces identical files.
 | Target                             | Current status                                                                                  |
 | ---------------------------------- | ----------------------------------------------------------------------------------------------- |
 | macOS 15+, arm64                   | Development packaging implemented; fresh-source native, minimum-OS and signed acceptance remain |
-| Windows 10 22H2 and Windows 11, x64 | Development package, installer and signed release tooling implemented; 0.1.6 stable, which requires Windows 11, published after a signed upgrade from 0.1.5; clean-machine and Windows 10 acceptance remain |
+| Windows 10 22H2 and Windows 11, x64 | Development package, installer and signed release tooling implemented; 0.1.6 stable requires Windows 11; 0.1.7 stable, published after acceptance on a clean Windows 10 22H2 system and a signed upgrade from 0.1.6 on Windows 11, also installs on Windows 10 |
 | Linux                              | External-stack development only; packaging deferred beyond the current supported release        |
 | Intel/universal macOS, Windows ARM | Not supported                                                                                   |
 
