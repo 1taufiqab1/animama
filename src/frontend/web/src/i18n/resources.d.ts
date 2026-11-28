@@ -1363,7 +1363,7 @@ export default interface Resources {
     "shortcuts": {
       "configureFailed": "Failed to configure desktop shortcuts.",
       "inputMonitoring": {
-        "description": "When macOS asks, allow Animama to receive keystrokes so that holding the Press to talk shortcut can unmute Voice Mode while another app is in front. If macOS doesn't ask, allow it in Settings > Shortcuts. Animama reacts only to that shortcut.",
+        "description": "When macOS asks, allow Animama to receive keystrokes so that holding the Press to talk shortcut can unmute Voice Mode while another app is in front. If macOS doesn't ask, allow it in App Settings → Shortcuts. Animama reacts only to that shortcut.",
         "title": "Press to talk needs Input Monitoring"
       },
       "unavailable": "Desktop shortcut unavailable",

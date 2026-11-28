@@ -285,7 +285,7 @@ Platform-specific caveats:
 
 - macOS requires Input Monitoring permission for the global hold listener. A
   denied request leaves one-shot shortcuts operational and reports recovery in
-  shortcut status and in the Press to talk row's note under Settings >
+  shortcut status and in the Press to talk row's note under App Settings >
   Shortcuts.
 - Linux global keyboard shortcuts may depend on the desktop environment,
   Wayland portal support, and compositor policy.
@@ -376,7 +376,7 @@ affected steps as blocked instead of substituting mocked voice state.
    application. Open an Anima chat and confirm no permission prompt appears.
    Start Voice Mode and confirm the explanatory toast and the OS permission
    request, then decline it. Verify global hold capture is unavailable and the
-   Press to talk row in Settings > Shortcuts shows the Input Monitoring note.
+   Press to talk row in App Settings > Shortcuts shows the Input Monitoring note.
    Verify a one-shot shortcut such as Quick Chat still works. Record the actual
    prompt/status; do not inject events or bypass the permission check.
 2. In that note, confirm **Allow** shows no second prompt, and **Open Input
