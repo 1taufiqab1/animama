@@ -261,6 +261,11 @@ specifications.
   proposed.
 - 2026-11-24, owner. Took up gate G5 and had its macOS step run at once
   rather than with the pre-push run.
+- 2026-11-28, owner. R5's warning covers the ChatGPT plan sign-in, which
+  `main` added after the spec was agreed: its session key lives in the
+  vault, so the consent page names the sign-in and the ChatGPT plan card
+  carries the unprotected-storage note. The published spec still words R5
+  for provider keys and the database password; this entry extends it.
 - 2026-11-24, agent, from review finding P6-F1. The Press to talk hook
   survives a lost X connection only when the loss is seen while the hook is
   idle, which is the usual case: the binding is released and the hook does
@@ -961,6 +966,81 @@ Final targeted recheck of commit `3eed0188d`. Result: pass.
 None. The loading-state note is left as a known limit: protection is read
 once per window, the sentence shows for one render, and a failed call cannot
 tell which sentence is true.
+
+#### Addition, 2026-11-28: the ChatGPT plan sign-in
+
+`main` added ChatGPT plan sign-in after this phase was reviewed. The backend
+keeps that session in its own file, encrypted with a key held in the vault,
+so without a secret store the sign-in is no better protected than a provider
+key. By the owner's decision of 2026-11-28 (Decision Log):
+
+- the consent page's advice names the ChatGPT sign-in between the provider
+  keys and the database password, in all five shell locales;
+- the ChatGPT plan card shows the storage note, worded for a sign-in
+  (`chatgptPlan.unprotected`, five locales), through `DesktopKeyStorageNote`,
+  which gains a `warning` text for a secret that is not a key. The note is
+  left out where the backend reports that no sign-in can be kept.
+
+Commits `22c28eb51` and `f9a82722e`. Tests first: the card case failed
+without the note and again before the guard; the consent-page assertion
+failed on the old wording.
+
+Checks (macOS arm64, working directory `src/frontend`, tree `b4bff8d07725`
+unless stated):
+
+| Command | Result |
+| --- | --- |
+| `pnpm exec vitest run src/ui/settings src/hooks src/ui/sidebar src/ui/generate src/app/local-runtime/setup` (from `web`) | Pass: 76 files, 748 tests |
+| `pnpm desktop:test` | Pass: 48 files passed, 2 skipped; 793 tests passed, 16 skipped (tree `549ce7509e44`; only web files changed since) |
+| `pnpm check` | Pass |
+| `pnpm prettier:check` | Pass |
+| `python3 scripts/public-release/check_source.py` (repository root) | Pass (tree `549ce7509e44`; no file added since) |
+
+Not run: the full pre-push suite, which the high-risk tier asks for before
+review and the owner's standing instruction defers to the final candidate;
+browser tests; anything on Linux.
+
+##### Code Review #1 Findings (addition)
+
+Reviewed source `22c28eb51`, baseline `1dba3e10a`, high-risk tier. No
+blocking finding. The note shows only when the main window of the desktop
+app reports unprotected storage, and a browser renders nothing; no new IPC
+or bridge; no import cycle and no new bundle reach. The English is fair: the
+session file is encrypted under a key whose vault any program of the same
+account can open. The four translations mirror each catalog's existing note
+with the subject changed; the catalogs gained one line each. Every other
+place a key is entered already goes through the note.
+
+Checks rerun independently on an export: the card and credentials-panel
+tests (31 passed), the consent-page and shell-locale tests (48 passed), and
+the modules that import the card (53 files, 597 tests passed). With the note
+removed in the export, the new case failed.
+
+Not blocking: the full pre-push suite was not run before review; the note
+also showed where the backend says no sign-in can be kept, beside a message
+saying so; the spec's R5 does not name the sign-in; the card's own comment
+lists two hosts and a third now renders it.
+
+Result: pass.
+
+##### Code Review #1 Revisions (addition)
+
+- **Unrun suite: recorded** above.
+- **Note beside "can't keep a sign-in": accepted** and fixed in `f9a82722e`,
+  with a failing case first.
+- **R5: recorded** as the owner's decision in the Decision Log; the
+  published spec is unchanged.
+- **Card comment: left.** It is `main`'s and not part of this change.
+
+##### Code Review #2 Findings (addition)
+
+Reviewed source `f9a82722e`, baseline `22c28eb51`, targeted recheck. No
+finding. The guard hides the note only where the backend keeps no session
+file; a signed-in account and a sign-in unavailable for another reason still
+show it, rightly. The card test was rerun on an export (14 passed) and
+failed there with the guard removed.
+
+Result: pass. Repair budget: one of two rounds used.
 
 ### Phase 4: desktop integration
 
