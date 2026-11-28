@@ -88,6 +88,17 @@ describe("desktop update consent", () => {
       }
     }
   });
+  it("states update sizes in MB and GB", () => {
+    fixture.status = {
+      state: "available",
+      version: "0.2.0",
+      downloadBytes: 408_214_784,
+      minimumFreeBytes: 1_229_664_256,
+    };
+    expect(renderToStaticMarkup(<DesktopUpdatesPanel />)).toContain(
+      "389.3 MB download · 1.1 GB free space required",
+    );
+  });
   it("offers no release notes link when no version is offered", () => {
     const statuses: UpdateStatus[] = [
       { state: "idle" },

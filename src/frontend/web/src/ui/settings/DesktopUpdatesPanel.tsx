@@ -132,8 +132,8 @@ export function DesktopUpdatesPanel({
       {"downloadBytes" in status ? (
         <p className="text-muted-foreground text-xs">
           {t("updates.sizes", {
-            download: format.number(status.downloadBytes),
-            free: format.number(status.minimumFreeBytes),
+            download: format.fileSize(status.downloadBytes),
+            free: format.fileSize(status.minimumFreeBytes),
           })}
         </p>
       ) : null}

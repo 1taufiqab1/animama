@@ -313,7 +313,7 @@
     },
     "progress": "{{name}} 진행률",
     "reloadWarning": "저장하지 않은 편집 내용을 먼저 저장하세요. 팩을 활성화하거나 제거하면 앱이 잠시 다시 로드되고 컴패니언 창이 닫힙니다.",
-    "sizes": "다운로드 {{download}}바이트 · 설치 {{installed}}바이트 · 필요한 여유 공간 {{free}}바이트",
+    "sizes": "다운로드 {{download}} · 설치 {{installed}} · 필요한 여유 공간 {{free}}",
     "states": {
       "downloading": "다운로드 중",
       "failed": "실패",
@@ -472,7 +472,7 @@
     "opensInBrowser": "(브라우저에서 열림)",
     "progress": "업데이트 다운로드",
     "restartWarning": "저장하지 않은 편집 내용을 먼저 저장하세요. 다시 시작하면 설치 전에 컴패니언 창이 닫히고 로컬 서비스가 중지됩니다.",
-    "sizes": "다운로드 {{download}}바이트 · 필요한 여유 공간 {{free}}바이트",
+    "sizes": "다운로드 {{download}} · 필요한 여유 공간 {{free}}",
     "status": {
       "available": "업데이트가 있습니다. 승인하기 전에는 아무것도 다운로드되지 않습니다.",
       "checking": "업데이트 확인 중…",

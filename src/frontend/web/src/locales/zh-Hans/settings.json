@@ -313,7 +313,7 @@
     },
     "progress": "{{name}}进度",
     "reloadWarning": "请先保存未完成的编辑。启用或移除功能包会短暂重新加载应用并关闭伙伴窗口。",
-    "sizes": "下载 {{download}} 字节 · 安装后 {{installed}} 字节 · 需要 {{free}} 字节可用空间",
+    "sizes": "下载 {{download}} · 安装后 {{installed}} · 需要 {{free}} 可用空间",
     "states": {
       "downloading": "正在下载",
       "failed": "失败",
@@ -472,7 +472,7 @@
     "opensInBrowser": "（在浏览器中打开）",
     "progress": "更新下载",
     "restartWarning": "请先保存未完成的编辑。重启会关闭伙伴窗口，并在安装前停止本地服务。",
-    "sizes": "下载 {{download}} 字节 · 需要 {{free}} 字节可用空间",
+    "sizes": "下载 {{download}} · 需要 {{free}} 可用空间",
     "status": {
       "available": "有可用更新。在你批准之前不会下载任何内容。",
       "checking": "正在检查更新…",
