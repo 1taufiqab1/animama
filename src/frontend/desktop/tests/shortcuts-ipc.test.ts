@@ -1,4 +1,12 @@
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import type { IpcMainInvokeEvent } from "electron";
 
 const { handlers, registered, openExternal } = vi.hoisted(() => ({
@@ -31,18 +39,21 @@ vi.mock("electron", () => ({
 vi.mock("../src/main-process/logging.js", () => ({
   writeLog: () => undefined,
 }));
-const UNSUPPORTED_REASON = vi.hoisted(
-  () => "Global Press to talk is not available in this test.",
-);
+const hook = vi.hoisted(() => ({
+  supported: false,
+  start: vi.fn<(...args: unknown[]) => boolean>(() => true),
+  stop: vi.fn(),
+}));
 vi.mock("../src/main-process/shortcuts/global-input-hook.js", () => ({
   createGlobalInputHook: () => ({
-    supported: false,
+    get supported() {
+      return hook.supported;
+    },
     requiresPermission: false,
-    start: vi.fn(),
-    stop: vi.fn(),
+    start: hook.start,
+    stop: hook.stop,
     requestPermission: () => false,
   }),
-  pressToTalkUnsupportedReason: () => UNSUPPORTED_REASON,
 }));
 
 import {
@@ -52,6 +63,7 @@ import {
   SHORTCUTS_OPEN_PERMISSION_SETTINGS_CHANNEL,
   SHORTCUTS_EVENT_CHANNEL,
   SHORTCUTS_SET_CONTEXT_CHANNEL,
+  SHORTCUTS_STATUS_CHANGED_CHANNEL,
 } from "../src/main-process/shortcuts/shortcuts-ipc.js";
 
 const SHORTCUTS = {
@@ -117,15 +129,192 @@ describe("desktop PiP shortcut", () => {
   });
 });
 
-describe("Press to talk without a usable input hook", () => {
-  it("reports the platform's reason as the status error", async () => {
+describe("Press to talk status", () => {
+  type Status = {
+    error: string | null;
+    pressToTalk: {
+      state: string;
+      reason: string | null;
+      trigger: string | null;
+    };
+  };
+  type HookState =
+    | { state: "bound"; trigger: string }
+    | { state: "unavailable"; reason: string }
+    | { state: "failed"; detail: string };
+  const platform = process.platform;
+  const environment = { ...process.env };
+  const session = (value: NodeJS.Platform, wayland = false) => {
+    Object.defineProperty(process, "platform", { value, configurable: true });
+    delete process.env.XDG_SESSION_TYPE;
+    if (wayland) process.env.WAYLAND_DISPLAY = "wayland-0";
+    else delete process.env.WAYLAND_DISPLAY;
+  };
+  const configure = async (pressToTalk: unknown = SHORTCUTS.press_to_talk) => {
     installShortcutsIpc();
-    await invoke(SHORTCUTS_CONFIGURE_CHANNEL, { shortcuts: SHORTCUTS });
-    const status = (await invoke(SHORTCUTS_SET_CONTEXT_CHANNEL, {
+    await invoke(SHORTCUTS_CONFIGURE_CHANNEL, {
+      shortcuts: { ...SHORTCUTS, press_to_talk: pressToTalk },
+    });
+    return (await invoke(SHORTCUTS_SET_CONTEXT_CHANNEL, {
       voiceModeAvailable: true,
-    })) as { error: string | null };
-    // A Wayland session reaches the person through this text.
-    expect(status.error).toContain(UNSUPPORTED_REASON);
+      shortcutCaptureActive: false,
+    })) as Status;
+  };
+  /** The answer listener the manager last gave the hook. */
+  const answer = (state: HookState) =>
+    (hook.start.mock.lastCall?.[2] as (state: HookState) => void)(state);
+  const lastBroadcast = () =>
+    mainWindow.send.mock.calls
+      .filter(([channel]) => channel === SHORTCUTS_STATUS_CHANGED_CHANNEL)
+      .at(-1)?.[1] as Status;
+
+  beforeEach(() => {
+    hook.supported = true;
+    hook.start.mockClear();
+    hook.start.mockReturnValue(true);
+    hook.stop.mockClear();
+    mainWindow.send.mockClear();
+  });
+  afterEach(() => {
+    Object.defineProperty(process, "platform", {
+      value: platform,
+      configurable: true,
+    });
+    process.env = { ...environment };
+  });
+
+  it("is unavailable, and no error, where the system has no input hook", async () => {
+    hook.supported = false;
+    session("darwin");
+
+    const status = await configure();
+
+    expect(status.pressToTalk).toEqual({
+      state: "unavailable",
+      reason: "unsupported_system",
+      trigger: null,
+    });
+    // An error is raised to the person each time a chat opens.
+    expect(status.error).toBeNull();
+    expect(hook.start).not.toHaveBeenCalled();
+  });
+
+  it.each(["darwin", "win32", "linux"] as const)(
+    "listens as soon as the hook starts on %s without Wayland",
+    async (name) => {
+      session(name);
+
+      const status = await configure();
+
+      expect(status.pressToTalk).toEqual({
+        state: "listening",
+        reason: null,
+        trigger: null,
+      });
+      expect(status.error).toBeNull();
+    },
+  );
+
+  it("waits for the desktop on Wayland, then reports the key it bound", async () => {
+    session("linux", true);
+
+    const status = await configure();
+    expect(status.pressToTalk).toEqual({
+      state: "pending",
+      reason: null,
+      trigger: null,
+    });
+
+    answer({ state: "bound", trigger: "Ctrl+`" });
+    expect(lastBroadcast().pressToTalk).toEqual({
+      state: "listening",
+      reason: null,
+      trigger: "Ctrl+`",
+    });
+  });
+
+  it("keeps the desktop's answer while the same binding stays registered", async () => {
+    session("linux", true);
+    await configure();
+    answer({ state: "bound", trigger: "F8" });
+    // The hook retains an unchanged registration and says so.
+    hook.start.mockReturnValue(false);
+
+    const status = (await invoke(SHORTCUTS_SET_CONTEXT_CHANNEL, {
+      voiceModeActive: true,
+    })) as Status;
+
+    expect(status.pressToTalk).toEqual({
+      state: "listening",
+      reason: null,
+      trigger: "F8",
+    });
+  });
+
+  it.each([
+    ["no_portal", "wayland_no_portal"],
+    ["not_bound", "wayland_not_bound"],
+  ])(
+    "is unavailable, and no error, when the desktop answers %s",
+    async (reason, expected) => {
+      session("linux", true);
+      await configure();
+
+      answer({ state: "unavailable", reason });
+
+      expect(lastBroadcast().pressToTalk).toEqual({
+        state: "unavailable",
+        reason: expected,
+        trigger: null,
+      });
+      expect(lastBroadcast().error).toBeNull();
+    },
+  );
+
+  it("does not start a mouse binding on Wayland, which the portal cannot bind", async () => {
+    session("linux", true);
+
+    const status = await configure({ type: "mouse", button: 4 });
+
+    expect(status.pressToTalk).toEqual({
+      state: "unavailable",
+      reason: "wayland_mouse_binding",
+      trigger: null,
+    });
+    expect(status.error).toBeNull();
+    expect(hook.start).not.toHaveBeenCalled();
+    expect(hook.stop).toHaveBeenCalled();
+  });
+
+  it("reports a portal failure as an error", async () => {
+    session("linux", true);
+    await configure();
+
+    answer({ state: "failed", detail: "The desktop portal did not answer." });
+
+    expect(lastBroadcast().error).toContain(
+      "The desktop portal did not answer.",
+    );
+    expect(lastBroadcast().pressToTalk.state).toBe("inactive");
+  });
+
+  it("asks the desktop again when the shortcut is recorded after a refusal", async () => {
+    session("linux", true);
+    await configure();
+    answer({ state: "unavailable", reason: "not_bound" });
+    hook.stop.mockClear();
+    hook.start.mockClear();
+
+    await invoke(SHORTCUTS_SET_CONTEXT_CHANNEL, {
+      shortcutCaptureActive: true,
+    });
+    expect(hook.stop).toHaveBeenCalled();
+    const status = (await invoke(SHORTCUTS_SET_CONTEXT_CHANNEL, {
+      shortcutCaptureActive: false,
+    })) as Status;
+
+    expect(hook.start).toHaveBeenCalledTimes(1);
+    expect(status.pressToTalk.state).toBe("pending");
   });
 });
 

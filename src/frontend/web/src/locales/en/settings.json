@@ -467,6 +467,17 @@
     "pressKeys": "Press keys",
     "pressKeysOrMouse": "Press keys or mouse",
     "pressToTalkDescription": "Temporarily unmute Voice Mode while held.",
+    "pressToTalkStatus": {
+      "bound": "Your desktop holds the Press to talk key. Set or change it in your desktop's shortcut settings.",
+      "boundTo": "Your desktop bound Press to talk to {{trigger}}. To change it, use your desktop's shortcut settings.",
+      "pending": "Waiting for your desktop to confirm the Press to talk key.",
+      "unavailable": {
+        "unsupported_system": "Global Press to talk is not available on this system.",
+        "wayland_mouse_binding": "On Wayland, global Press to talk works with a keyboard key only. Choose a key instead of a mouse button.",
+        "wayland_no_portal": "Global Press to talk is not available on this desktop. On Wayland it needs a desktop that offers the Global Shortcuts portal, such as KDE Plasma, GNOME 48 or later, or Hyprland.",
+        "wayland_not_bound": "Your desktop did not bind a key for Press to talk. Record the shortcut again to ask it once more."
+      }
+    },
     "record": "Record {{label}} shortcut",
     "updateFailed": "Failed to update shortcut."
   },

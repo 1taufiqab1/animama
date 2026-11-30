@@ -5,13 +5,14 @@ import { describe, expect, it, vi } from "vitest";
 import {
   createGlobalInputHook,
   nativeGlobalInputBindingPath,
-  pressToTalkUnsupportedReason,
   validateNativeGlobalInputBinding,
   type NativeGlobalInputBinding,
 } from "../src/main-process/shortcuts/global-input-hook.js";
 
 function fixture({ permission = true } = {}) {
-  let nativeCallback: ((down: boolean) => void) | undefined;
+  let nativeCallback:
+    | ((event: boolean | string, detail?: string) => void)
+    | undefined;
   const binding: NativeGlobalInputBinding = {
     isSupported: vi.fn(() => true),
     permissionGranted: vi.fn(() => permission),
@@ -21,7 +22,13 @@ function fixture({ permission = true } = {}) {
     }),
     stop: vi.fn(),
   };
-  return { binding, emit: (down: boolean) => nativeCallback?.(down) };
+  return {
+    binding,
+    emit: (down: boolean) => nativeCallback?.(down),
+    /** What the Linux addon reports about a desktop-portal binding. */
+    emitState: (state: string, detail: string) =>
+      nativeCallback?.(state, detail),
+  };
 }
 
 const keyboard = {
@@ -101,15 +108,76 @@ describe("first-party global input hook", () => {
   });
 });
 
-describe("unsupported global Press to talk", () => {
-  it("tells a Linux owner that the session, not the app, is the limit", () => {
-    const linux = pressToTalkUnsupportedReason("linux");
-    expect(linux).toContain("X11 session");
-    expect(linux).toContain("Wayland");
-    // The old wording named macOS and Windows as the only platforms.
-    for (const platform of ["linux", "darwin", "win32"] as const)
-      expect(pressToTalkUnsupportedReason(platform)).not.toMatch(
-        /only on macOS and Windows/u,
-      );
+describe("a binding the desktop decides (Linux portal)", () => {
+  it("starts a registration once and says whether it is new", () => {
+    const current = fixture();
+    const hook = createGlobalInputHook(current.binding);
+
+    expect(hook.start(keyboard, vi.fn())).toBe(true);
+    expect(hook.start(keyboard, vi.fn())).toBe(false);
+    expect(hook.start({ ...keyboard, code: "Slash" }, vi.fn())).toBe(true);
+  });
+
+  it("reports how the desktop answered, apart from the input itself", () => {
+    const current = fixture();
+    const hook = createGlobalInputHook(current.binding);
+    const input = vi.fn();
+    const state = vi.fn();
+
+    hook.start(keyboard, input, state);
+    current.emitState("bound", "Ctrl+`");
+    current.emitState("unavailable", "no_portal");
+    current.emitState("unavailable", "not_bound");
+    current.emitState("failed", "The desktop portal did not answer.");
+    current.emit(true);
+
+    expect(state.mock.calls).toEqual([
+      [{ state: "bound", trigger: "Ctrl+`" }],
+      [{ state: "unavailable", reason: "no_portal" }],
+      [{ state: "unavailable", reason: "not_bound" }],
+      [{ state: "failed", detail: "The desktop portal did not answer." }],
+    ]);
+    expect(input.mock.calls).toEqual([[true]]);
+  });
+
+  it("treats an answer it does not know as a failure", () => {
+    const current = fixture();
+    const hook = createGlobalInputHook(current.binding);
+    const state = vi.fn();
+
+    hook.start(keyboard, vi.fn(), state);
+    current.emitState("surprise", "x");
+    current.emitState("unavailable", "something_else");
+
+    expect(state.mock.calls).toEqual([
+      [{ state: "failed", detail: "surprise: x" }],
+      [{ state: "failed", detail: "unavailable: something_else" }],
+    ]);
+  });
+
+  it("gives a retained registration's answers to the latest listener", () => {
+    const current = fixture();
+    const hook = createGlobalInputHook(current.binding);
+    const first = vi.fn();
+    const latest = vi.fn();
+
+    hook.start(keyboard, vi.fn(), first);
+    hook.start(keyboard, vi.fn(), latest);
+    current.emitState("bound", "F8");
+
+    expect(first).not.toHaveBeenCalled();
+    expect(latest).toHaveBeenCalledWith({ state: "bound", trigger: "F8" });
+  });
+
+  it("drops an answer that arrives after the hook stopped", () => {
+    const current = fixture();
+    const hook = createGlobalInputHook(current.binding);
+    const state = vi.fn();
+
+    hook.start(keyboard, vi.fn(), state);
+    hook.stop();
+    current.emitState("bound", "F8");
+
+    expect(state).not.toHaveBeenCalled();
   });
 });

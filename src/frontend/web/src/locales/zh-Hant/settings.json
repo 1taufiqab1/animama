@@ -461,6 +461,17 @@
     "pressKeys": "請按鍵",
     "pressKeysOrMouse": "請按鍵或滑鼠",
     "pressToTalkDescription": "按住時暫時取消語音模式靜音。",
+    "pressToTalkStatus": {
+      "bound": "按鍵說話的按鍵由桌面環境管理。請在桌面環境的快速鍵設定中設定或變更。",
+      "boundTo": "桌面環境已將按鍵說話綁定到 {{trigger}}。如需變更，請使用桌面環境的快速鍵設定。",
+      "pending": "正在等待桌面環境確認按鍵說話的按鍵。",
+      "unavailable": {
+        "unsupported_system": "此系統不支援全域按鍵說話。",
+        "wayland_mouse_binding": "在 Wayland 上，全域按鍵說話只能使用鍵盤按鍵。請選擇按鍵，而不是滑鼠按鍵。",
+        "wayland_no_portal": "此桌面環境不支援全域按鍵說話。在 Wayland 上，需要提供全域快速鍵入口的桌面環境，例如 KDE Plasma、GNOME 48 或更新版本，或 Hyprland。",
+        "wayland_not_bound": "桌面環境沒有為按鍵說話綁定按鍵。請重新錄製快速鍵以再次要求。"
+      }
+    },
     "record": "錄製「{{label}}」快速鍵",
     "updateFailed": "無法更新快速鍵。"
   },

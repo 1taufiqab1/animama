@@ -1,7 +1,8 @@
 #pragma once
 
-// The part of the Linux hook that decides, without touching X11: which X key
-// code a binding names and when a held binding goes down and up. It compiles
+// The part of the Linux hook that decides, without touching X11 or D-Bus:
+// which key a binding names for each backend, which backend a session gets,
+// and when a held binding goes down and up. It compiles
 // on any host, so its test runs wherever the suite does.
 
 #include <functional>
@@ -13,45 +14,137 @@
 
 namespace animama_linux {
 
-// DOM KeyboardEvent.code names a physical key. On Linux the kernel reports it
-// as an evdev scan code, and every current X server adds 8 to make the X key
-// code, whatever the keyboard layout.
+// One row per key a binding may name. DOM KeyboardEvent.code names a physical
+// key. On Linux the kernel reports it as an evdev scan code, and every current
+// X server adds 8 to make the X key code, whatever the keyboard layout. The
+// desktop portal instead takes an xkbcommon key name (the XKB_KEY_ constants
+// without their prefix); the name here is the one that key produces on a US
+// layout, which is all a preferred trigger needs to be: the desktop decides.
+struct Key {
+  const char *code;
+  int evdev;
+  const char *keysym;
+};
+
+inline constexpr Key kKeys[] = {
+    {"Escape", 1, "Escape"},
+    {"Digit1", 2, "1"},
+    {"Digit2", 3, "2"},
+    {"Digit3", 4, "3"},
+    {"Digit4", 5, "4"},
+    {"Digit5", 6, "5"},
+    {"Digit6", 7, "6"},
+    {"Digit7", 8, "7"},
+    {"Digit8", 9, "8"},
+    {"Digit9", 10, "9"},
+    {"Digit0", 11, "0"},
+    {"Minus", 12, "minus"},
+    {"Equal", 13, "equal"},
+    {"Backspace", 14, "BackSpace"},
+    {"Tab", 15, "Tab"},
+    {"KeyQ", 16, "q"},
+    {"KeyW", 17, "w"},
+    {"KeyE", 18, "e"},
+    {"KeyR", 19, "r"},
+    {"KeyT", 20, "t"},
+    {"KeyY", 21, "y"},
+    {"KeyU", 22, "u"},
+    {"KeyI", 23, "i"},
+    {"KeyO", 24, "o"},
+    {"KeyP", 25, "p"},
+    {"BracketLeft", 26, "bracketleft"},
+    {"BracketRight", 27, "bracketright"},
+    {"Enter", 28, "Return"},
+    {"KeyA", 30, "a"},
+    {"KeyS", 31, "s"},
+    {"KeyD", 32, "d"},
+    {"KeyF", 33, "f"},
+    {"KeyG", 34, "g"},
+    {"KeyH", 35, "h"},
+    {"KeyJ", 36, "j"},
+    {"KeyK", 37, "k"},
+    {"KeyL", 38, "l"},
+    {"Semicolon", 39, "semicolon"},
+    {"Quote", 40, "apostrophe"},
+    {"Backquote", 41, "grave"},
+    {"Backslash", 43, "backslash"},
+    {"KeyZ", 44, "z"},
+    {"KeyX", 45, "x"},
+    {"KeyC", 46, "c"},
+    {"KeyV", 47, "v"},
+    {"KeyB", 48, "b"},
+    {"KeyN", 49, "n"},
+    {"KeyM", 50, "m"},
+    {"Comma", 51, "comma"},
+    {"Period", 52, "period"},
+    {"Slash", 53, "slash"},
+    {"Space", 57, "space"},
+    {"F1", 59, "F1"},
+    {"F2", 60, "F2"},
+    {"F3", 61, "F3"},
+    {"F4", 62, "F4"},
+    {"F5", 63, "F5"},
+    {"F6", 64, "F6"},
+    {"F7", 65, "F7"},
+    {"F8", 66, "F8"},
+    {"F9", 67, "F9"},
+    {"F10", 68, "F10"},
+    {"F11", 87, "F11"},
+    {"F12", 88, "F12"},
+    {"NumpadEnter", 96, "KP_Enter"},
+    {"Home", 102, "Home"},
+    {"ArrowUp", 103, "Up"},
+    {"PageUp", 104, "Page_Up"},
+    {"ArrowLeft", 105, "Left"},
+    {"ArrowRight", 106, "Right"},
+    {"End", 107, "End"},
+    {"ArrowDown", 108, "Down"},
+    {"PageDown", 109, "Page_Down"},
+    {"Insert", 110, "Insert"},
+    {"Delete", 111, "Delete"},
+    {"F13", 183, "F13"},
+    {"F14", 184, "F14"},
+    {"F15", 185, "F15"},
+    {"F16", 186, "F16"},
+    {"F17", 187, "F17"},
+    {"F18", 188, "F18"},
+    {"F19", 189, "F19"},
+    {"F20", 190, "F20"},
+    {"F21", 191, "F21"},
+    {"F22", 192, "F22"},
+    {"F23", 193, "F23"},
+    {"F24", 194, "F24"},
+};
+
+inline const Key *FindKey(const std::string &code) {
+  for (const Key &key : kKeys)
+    if (code == key.code)
+      return &key;
+  return nullptr;
+}
+
 inline std::optional<int> XKeyCode(const std::string &code) {
-  static const std::pair<const char *, int> evdev[] = {
-      {"Escape", 1},      {"Digit1", 2},       {"Digit2", 3},
-      {"Digit3", 4},      {"Digit4", 5},       {"Digit5", 6},
-      {"Digit6", 7},      {"Digit7", 8},       {"Digit8", 9},
-      {"Digit9", 10},     {"Digit0", 11},      {"Minus", 12},
-      {"Equal", 13},      {"Backspace", 14},   {"Tab", 15},
-      {"KeyQ", 16},       {"KeyW", 17},        {"KeyE", 18},
-      {"KeyR", 19},       {"KeyT", 20},        {"KeyY", 21},
-      {"KeyU", 22},       {"KeyI", 23},        {"KeyO", 24},
-      {"KeyP", 25},       {"BracketLeft", 26}, {"BracketRight", 27},
-      {"Enter", 28},      {"KeyA", 30},        {"KeyS", 31},
-      {"KeyD", 32},       {"KeyF", 33},        {"KeyG", 34},
-      {"KeyH", 35},       {"KeyJ", 36},        {"KeyK", 37},
-      {"KeyL", 38},       {"Semicolon", 39},   {"Quote", 40},
-      {"Backquote", 41},  {"Backslash", 43},   {"KeyZ", 44},
-      {"KeyX", 45},       {"KeyC", 46},        {"KeyV", 47},
-      {"KeyB", 48},       {"KeyN", 49},        {"KeyM", 50},
-      {"Comma", 51},      {"Period", 52},      {"Slash", 53},
-      {"Space", 57},      {"F1", 59},          {"F2", 60},
-      {"F3", 61},         {"F4", 62},          {"F5", 63},
-      {"F6", 64},         {"F7", 65},          {"F8", 66},
-      {"F9", 67},         {"F10", 68},         {"F11", 87},
-      {"F12", 88},        {"NumpadEnter", 96}, {"Home", 102},
-      {"ArrowUp", 103},   {"PageUp", 104},     {"ArrowLeft", 105},
-      {"ArrowRight", 106}, {"End", 107},       {"ArrowDown", 108},
-      {"PageDown", 109},  {"Insert", 110},     {"Delete", 111},
-      {"F13", 183},       {"F14", 184},        {"F15", 185},
-      {"F16", 186},       {"F17", 187},        {"F18", 188},
-      {"F19", 189},       {"F20", 190},        {"F21", 191},
-      {"F22", 192},       {"F23", 193},        {"F24", 194},
-  };
-  for (const auto &[name, scan] : evdev)
-    if (code == name)
-      return scan + 8;
-  return std::nullopt;
+  const Key *key = FindKey(code);
+  return key ? std::optional<int>(key->evdev + 8) : std::nullopt;
+}
+
+// The trigger a keyboard binding asks the desktop portal for, in the XDG
+// shortcuts specification's form: modifiers, then one key name, joined by
+// "+". The portal binds keys only, so a mouse binding has none.
+inline std::optional<std::string> PortalTrigger(const HookConfig &config) {
+  const Key *key = config.mouse ? nullptr : FindKey(config.code);
+  if (!key)
+    return std::nullopt;
+  std::string trigger;
+  if (config.ctrl)
+    trigger += "CTRL+";
+  if (config.alt)
+    trigger += "ALT+";
+  if (config.shift)
+    trigger += "SHIFT+";
+  if (config.meta)
+    trigger += "LOGO+";
+  return trigger + key->keysym;
 }
 
 // Animama numbers buttons 1 left, 2 middle, 3 right, 4 back, 5 forward. X
@@ -154,6 +247,17 @@ inline bool SessionIsX11(const char *session_type, const char *wayland_display,
   if (type != "x11" && wayland_display && *wayland_display)
     return false;
   return display && *display;
+}
+
+// The portal backend serves a Wayland session and nothing else. The shell
+// decides the same way (`linuxSessionType`), so both agree on which backend a
+// session gets.
+inline bool SessionIsWayland(const char *session_type,
+                             const char *wayland_display) {
+  const std::string type = session_type ? session_type : "";
+  if (type == "wayland")
+    return true;
+  return type != "x11" && wayland_display && *wayland_display;
 }
 
 } // namespace animama_linux

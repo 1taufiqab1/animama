@@ -92,6 +92,7 @@ import {
   colorTokenLabel,
 } from "@/ui/settings/AppearanceSettings";
 import { LanguageSetting } from "@/ui/settings/LanguageSetting";
+import { PressToTalkStatusNote } from "@/ui/settings/PressToTalkStatusNote";
 import { SpeechLanguageNotice } from "@/ui/settings/SpeechLanguageNotice";
 import { useRuntimePlatform } from "@/platform/RuntimePlatformProvider";
 import {
@@ -1866,8 +1867,8 @@ export function ApplicationSettingsModal({
             onCancelRecording={() => setRecordingShortcutAction(null)}
             onKeyDown={(event) => handleShortcutKeyDown(row.action, event)}
           >
-            {row.action === "press_to_talk" &&
-            shortcutPermission.requiresPermission ? (
+            {row.action !==
+            "press_to_talk" ? null : shortcutPermission.requiresPermission ? (
               <InputMonitoringNote
                 disabled={isBusy}
                 onAllow={() => void shortcutPermission.request()}
@@ -1877,7 +1878,9 @@ export function ApplicationSettingsModal({
                     : undefined
                 }
               />
-            ) : null}
+            ) : (
+              <PressToTalkStatusNote status={shortcutPermission.pressToTalk} />
+            )}
           </ShortcutRecorder>
         ),
       };

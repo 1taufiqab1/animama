@@ -367,6 +367,20 @@ describe("Linux native lock and packaging", () => {
     expect(lock.system_libraries).toContain("libc.so.6");
   });
 
+  it("allows the input hook the system libraries of both its backends", () => {
+    // X11 and XInput for an X11 session; GLib's D-Bus client for the desktop
+    // portal on a Wayland one. Electron itself needs all of them.
+    expect(lock.system_libraries).toEqual(
+      expect.arrayContaining([
+        "libX11.so.6",
+        "libXi.so.6",
+        "libgio-2.0.so.0",
+        "libgobject-2.0.so.0",
+        "libglib-2.0.so.0",
+      ]),
+    );
+  });
+
   it("stages the server closure and nothing else from the installed tree", () => {
     const closure = linuxPostgresClosure(lock, [
       "vector.so",

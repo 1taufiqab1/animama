@@ -1,6 +1,7 @@
 #include "platform_hook.h"
 
 #include "hook_linux_keys.h"
+#include "hook_linux_portal.h"
 
 #include <X11/XKBlib.h>
 #include <X11/Xlib.h>
@@ -17,7 +18,9 @@
 #include <thread>
 #include <utility>
 
-// Global Press to talk on an X11 session. XInput 2 raw events are delivered to
+// Global Press to talk on Linux. A Wayland session is served by the desktop
+// portal backend in hook_linux_portal.cc; the rest of this file is the X11
+// session's backend. XInput 2 raw events are delivered to
 // a listener on the root window whichever application has focus, and reading
 // them takes nothing from that application: this hook never grabs, never
 // injects and never suppresses input. It looks at one binding and reports
@@ -38,6 +41,19 @@ bool startup_complete = false;
 bool startup_ok = false;
 std::string startup_error;
 HookEventCallback emit_event;
+// Where a portal binding reports its state; set by the addon before a start.
+HookStateCallback report_state;
+
+bool WaylandSession() {
+  return animama_linux::SessionIsWayland(std::getenv("XDG_SESSION_TYPE"),
+                                         std::getenv("WAYLAND_DISPLAY"));
+}
+
+bool X11Session() {
+  return animama_linux::SessionIsX11(std::getenv("XDG_SESSION_TYPE"),
+                                     std::getenv("WAYLAND_DISPLAY"),
+                                     std::getenv("DISPLAY"));
+}
 
 // The last step of Xlib's answer to a lost connection is to end the process.
 // This display is the hook's alone, so that step only notes the loss and lets
@@ -165,21 +181,36 @@ void RunHook(HookConfig config, int stop_read) {
 
 } // namespace
 
-bool PlatformHookSupported() {
-  return animama_linux::SessionIsX11(std::getenv("XDG_SESSION_TYPE"),
-                                     std::getenv("WAYLAND_DISPLAY"),
-                                     std::getenv("DISPLAY"));
+void LinuxSetHookStateCallback(HookStateCallback callback) {
+  std::scoped_lock lock(state_mutex);
+  report_state = std::move(callback);
 }
 
-// X11 has no permission to grant: any client may listen for raw events.
+// A Wayland session counts as supported before its portal has been asked:
+// whether the desktop offers global shortcuts is learned when a binding
+// starts, and reported as that binding's state.
+bool PlatformHookSupported() { return WaylandSession() || X11Session(); }
+
+// Neither backend has a permission to grant: any X11 client may listen for
+// raw events, and a Wayland desktop asks the person itself when it binds.
 bool PlatformPermissionGranted() { return true; }
 
 bool PlatformRequestPermission() { return true; }
 
 bool PlatformStartHook(const HookConfig &config, HookEventCallback callback,
                        std::string *error) {
-  if (!PlatformHookSupported()) {
-    *error = "Global Press to talk needs an X11 session on Linux.";
+  if (WaylandSession()) {
+    PlatformStopHook();
+    HookStateCallback report;
+    {
+      std::scoped_lock lock(state_mutex);
+      report = report_state;
+    }
+    return PortalStartHook(config, std::move(callback), std::move(report),
+                           error);
+  }
+  if (!X11Session()) {
+    *error = "Global Press to talk needs an X11 or Wayland session on Linux.";
     return false;
   }
   if (!HoldMatcher(config).Valid()) {
@@ -217,6 +248,7 @@ bool PlatformStartHook(const HookConfig &config, HookEventCallback callback,
 }
 
 void PlatformStopHook() {
+  PortalStopHook();
   int write_end = -1;
   {
     std::scoped_lock lock(state_mutex);

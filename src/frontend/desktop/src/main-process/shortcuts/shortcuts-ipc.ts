@@ -9,10 +9,11 @@ import {
 } from "electron";
 
 import { writeLog } from "../logging.js";
+import { linuxSessionType } from "../window/floating-window.js";
 import {
   createGlobalInputHook,
-  pressToTalkUnsupportedReason,
   type GlobalInputHook,
+  type GlobalInputHookState,
   type GlobalInputShortcut,
 } from "./global-input-hook.js";
 
@@ -86,6 +87,29 @@ type DesktopShortcutEvent = {
   phase: "down" | "up";
 };
 
+/** Why global Press to talk cannot work here; the renderer words each one. */
+type PressToTalkUnavailableReason =
+  | "unsupported_system"
+  /** Wayland, and no desktop portal that offers global shortcuts. */
+  | "wayland_no_portal"
+  /** Wayland, where the portal binds keys only. */
+  | "wayland_mouse_binding"
+  /** Wayland, and the desktop bound nothing or withdrew the binding. */
+  | "wayland_not_bound";
+
+/**
+ * Global Press to talk on its own, because being unavailable is not an
+ * error: `error` is raised to the person, and this is shown where the
+ * shortcut is set.
+ */
+type PressToTalkStatus = {
+  /** `pending`: a Wayland desktop has not yet answered the binding. */
+  state: "inactive" | "listening" | "pending" | "unavailable";
+  reason: PressToTalkUnavailableReason | null;
+  /** The key a Wayland desktop bound, in its own words; it may differ. */
+  trigger: string | null;
+};
+
 type DesktopShortcutsStatus = {
   platform: NodeJS.Platform;
   supported: boolean;
@@ -93,7 +117,20 @@ type DesktopShortcutsStatus = {
   requiresPermission: boolean;
   reason: string | null;
   error: string | null;
+  pressToTalk: PressToTalkStatus;
 };
+
+/** On Wayland the desktop portal owns the binding and answers in its own time. */
+type PortalAnswer =
+  | { state: "pending" }
+  | { state: "bound"; trigger: string }
+  | { state: "unavailable"; reason: PressToTalkUnavailableReason };
+
+function waylandSession(): boolean {
+  return (
+    process.platform === "linux" && linuxSessionType(process.env) === "wayland"
+  );
+}
 
 const DEFAULT_CONTEXT: DesktopShortcutsContext = {
   quickChatAvailable: false,
@@ -324,6 +361,9 @@ class DesktopShortcutManager {
   private registrationError: string | null = null;
   private pressToTalkError: string | null = null;
   private pressToTalkListening = false;
+  private pressToTalkUnavailable: PressToTalkUnavailableReason | null = null;
+  /** The desktop's answer for the registered binding; null off Wayland. */
+  private portalAnswer: PortalAnswer | null = null;
   private globalInputHook: GlobalInputHook | null = null;
   private pressToTalkDown = false;
   private refreshSequence = 0;
@@ -331,6 +371,32 @@ class DesktopShortcutManager {
   private readonly handleGlobalInput = (down: boolean) => {
     if (down) this.pressToTalkDownEvent();
     else this.releasePressToTalkIfHeld();
+  };
+
+  private readonly handlePortalState = (state: GlobalInputHookState) => {
+    // The hook reports only for its current registration.
+    if (!this.portalAnswer) return;
+    if (state.state === "bound") {
+      this.portalAnswer = state;
+      this.pressToTalkError = null;
+    } else {
+      this.releasePressToTalkIfHeld();
+      if (state.state === "unavailable") {
+        this.portalAnswer = {
+          state: "unavailable",
+          reason:
+            state.reason === "no_portal"
+              ? "wayland_no_portal"
+              : "wayland_not_bound",
+        };
+      } else {
+        this.portalAnswer = null;
+        this.pressToTalkError = `Failed to start Press to talk shortcut hook: ${state.detail}`;
+        writeLog("error", this.pressToTalkError);
+      }
+    }
+    this.pressToTalkListening = this.portalAnswer?.state === "bound";
+    this.broadcastStatus();
   };
 
   async configure(
@@ -404,7 +470,28 @@ class DesktopShortcutManager {
       requiresPermission: this.globalInputHook?.requiresPermission ?? false,
       reason: enabled ? null : this.statusReason(),
       error: this.statusError(),
+      pressToTalk: this.pressToTalkStatus(),
     };
+  }
+
+  private pressToTalkStatus(): PressToTalkStatus {
+    const status = (
+      state: PressToTalkStatus["state"],
+      reason: PressToTalkUnavailableReason | null = null,
+      trigger: string | null = null,
+    ): PressToTalkStatus => ({ state, reason, trigger });
+    if (this.pressToTalkUnavailable)
+      return status("unavailable", this.pressToTalkUnavailable);
+    const answer = this.portalAnswer;
+    if (answer?.state === "unavailable")
+      return status("unavailable", answer.reason);
+    if (answer?.state === "pending") return status("pending");
+    if (!this.pressToTalkListening) return status("inactive");
+    return status(
+      "listening",
+      null,
+      answer?.state === "bound" ? answer.trigger : null,
+    );
   }
 
   dispose(): void {
@@ -566,6 +653,7 @@ class DesktopShortcutManager {
     if (!this.config) {
       this.pressToTalkListening = false;
       this.pressToTalkError = null;
+      this.pressToTalkUnavailable = null;
       return;
     }
     if (
@@ -573,15 +661,21 @@ class DesktopShortcutManager {
       this.owner.isDestroyed() ||
       this.context.shortcutCaptureActive
     ) {
+      // Recording the shortcut again is how the person asks a desktop that
+      // bound nothing to try once more, even for the same key.
+      if (this.portalAnswer?.state === "unavailable")
+        this.stopPressToTalkHook();
       this.pressToTalkListening = false;
       return;
     }
 
     try {
       const hook = this.ensureGlobalInputHook();
+      this.pressToTalkUnavailable = null;
       if (!hook.supported) {
         this.pressToTalkListening = false;
-        this.pressToTalkError = pressToTalkUnsupportedReason();
+        this.pressToTalkError = null;
+        this.pressToTalkUnavailable = "unsupported_system";
         return;
       }
       if (hook.requiresPermission) {
@@ -589,13 +683,30 @@ class DesktopShortcutManager {
         this.pressToTalkError = null;
         return;
       }
-      hook.start(
-        toGlobalInputShortcut(this.config.shortcuts.press_to_talk),
+      const shortcut = toGlobalInputShortcut(
+        this.config.shortcuts.press_to_talk,
+      );
+      const wayland = waylandSession();
+      if (wayland && shortcut.type === "mouse") {
+        this.stopPressToTalkHook();
+        this.pressToTalkError = null;
+        this.pressToTalkUnavailable = "wayland_mouse_binding";
+        return;
+      }
+      const started = hook.start(
+        shortcut,
         this.handleGlobalInput,
+        this.handlePortalState,
       );
       if (sequence !== this.refreshSequence) return;
-      this.pressToTalkError = null;
-      this.pressToTalkListening = true;
+      if (started) {
+        this.pressToTalkError = null;
+        this.portalAnswer = wayland ? { state: "pending" } : null;
+      }
+      // On Wayland the binding is live only once the desktop has bound it.
+      this.pressToTalkListening = wayland
+        ? this.portalAnswer?.state === "bound"
+        : true;
     } catch (error) {
       if (sequence !== this.refreshSequence) return;
       const message =
@@ -603,6 +714,7 @@ class DesktopShortcutManager {
           ? error.message
           : "Unknown native input startup error.";
       this.pressToTalkListening = false;
+      this.portalAnswer = null;
       this.pressToTalkError = `Failed to start Press to talk shortcut hook: ${message}`;
       writeLog("error", this.pressToTalkError);
     }
@@ -616,6 +728,7 @@ class DesktopShortcutManager {
   private stopPressToTalkHook(): void {
     this.globalInputHook?.stop();
     this.pressToTalkListening = false;
+    this.portalAnswer = null;
   }
 
   private pressToTalkDownEvent(): void {

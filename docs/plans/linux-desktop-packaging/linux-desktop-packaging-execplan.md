@@ -239,7 +239,8 @@ Sources: the XDG Desktop Portal documentation for
       build, passed at `6a77da29f` and again after each merge of `main`,
       last at `2a905656c`. Step 2 waits for the Windows host.
 - [ ] Phase 8: Press to talk on Wayland through the desktop portal (#976).
-      Authorized 2026-11-30; in progress.
+      Authorized 2026-11-30; implemented and unit-tested, with the native
+      build, the stage and the review still to run.
 - [ ] A published Linux download. Owner decision of 2026-11-30; a separate
       change after this plan merges (Decision Log). Not part of this plan.
 - [ ] Phase 7: documentation and decision record. Not started; after G1.
@@ -1793,7 +1794,7 @@ result. They carry no personal data, host names or home paths.
 
 1. Install the prerequisites and record the package names: the C toolchain,
    Git LFS, Node 24, pnpm, uv, a system `python3` (node-gyp needs one), the
-   X11 and XInput headers, and FUSE. Build with a umask of 022: the packaging
+   X11 and XInput headers, the GLib development headers (Phase 8), and FUSE. Build with a umask of 022: the packaging
    gate compares file modes with the stage's.
 2. Fresh clone, `git lfs pull`,
    `python3 scripts/models/browser_speech.py acquire`, then from
@@ -2174,6 +2175,71 @@ Open points for the owner:
   the owner.
 - **OP5, the spec.** Proposed: the Decision Log entry extends R8, as the
   2026-11-28 entry did for R5, and the published issue is left as it is.
+
+Starting source: `45faddbdd`, on the WSL2 host of the rehearsal (Ubuntu
+24.04, x86_64, gcc 13.3.0, glibc 2.39, GLib 2.80).
+
+Results so far:
+
+- **Status.** The shortcut status carries `pressToTalk`: a state (inactive,
+  listening, pending, unavailable), a reason code and the desktop's trigger.
+  An unsupported hook no longer writes an English sentence into `error`, so
+  nothing is raised when an Anima opens; `pressToTalkUnsupportedReason` is
+  gone. This also applies on macOS and Windows, where the hook is always
+  supported and the case is not reached.
+- **Settings.** `PressToTalkStatusNote` under the Press to talk recorder
+  words each reason, the wait and the desktop's trigger, in five locales.
+  `useDesktopShortcutPermission` supplies the state.
+- **Hook wrapper.** `start` takes an optional state listener and returns
+  whether it began a new registration. The manager keeps the desktop's
+  answer while the registration is retained, refuses a mouse binding on
+  Wayland before the hook is asked, and stops the hook when a shortcut is
+  recorded after an unavailable answer, so that recording asks again.
+- **Key names.** `hook_linux_keys.h` has one table for both backends (X key
+  code and xkbcommon name), `PortalTrigger` and `SessionIsWayland`.
+- **Portal client.** `hook_linux_portal.cc`, with its own thread, main
+  context and private D-Bus connection: Registry registration (errors
+  ignored), a version read to detect the interface, `CreateSession`,
+  `BindShortcuts`, the three signals, session close on stop. A stop cancels
+  a call in progress and returns without waiting for the portal.
+  `hook_linux.cc` chooses the backend; a Wayland session now counts as
+  supported, and its portal's absence is reported as a state.
+- **Addon.** On Linux the JavaScript callback also receives two strings for
+  a state event. The additions to the shared `addon.cc` are inside
+  `#ifdef __linux__`; it compiles with and without that macro.
+- **Lock.** The three GLib libraries join the Linux lock's allowed list.
+- The shortcut's description in a desktop's dialog is English only.
+
+Changed from the steps: the portal test fails, with the tool named, where
+`dbus-daemon` or the GLib development files are missing, as the native test
+script does for an unsupported host, where step 4 said to skip.
+
+Test order: the trigger names, the status states, the hook wrapper, the
+settings note and the lock's list were written test first and seen failing.
+The portal client was written before its fake-portal test. That test was
+then checked by breaking the client four ways (a late answer accepted, a
+repeated press passed on, no release on stop, another session's signal
+accepted); each failed the test, and twelve runs in a row passed.
+
+Check record (2026-11-30, the WSL2 host, working directory `src/frontend`
+unless stated; staged, uncommitted work, index tree `6cc714d43db2`):
+
+| Command | Result |
+| --- | --- |
+| `pnpm desktop:test` | Pass: 48 files passed, 2 skipped; 811 tests passed, 17 skipped |
+| `pnpm check` | Pass |
+| `pnpm prettier:check` | Pass |
+| `pnpm exec vitest run src/ui/settings src/hooks src/ui/sidebar` (from `web`) | Pass: 52 files, 455 tests |
+| `python3 scripts/public-release/check_source.py` (repository root) | Pass |
+| Matcher test, compiled as `pnpm desktop:test:native-input` compiles it | Pass: 1060 assertions |
+| Fake-portal test, compiled by hand against GLib headers unpacked from the distribution's package | Pass: 68 assertions |
+| `hook_linux.cc`, `hook_linux_portal.cc` and `addon.cc` (with and without `__linux__`), `-fsyntax-only -Wall -Wextra -Werror` | Pass |
+
+Not yet run, because the host lacked the GLib development package when
+this was recorded: `pnpm desktop:build` and the addon's `node-gyp` build;
+`pnpm desktop:test:native-input` as a script; the stage, audit and package
+with the new addon. Not run at all: the full pre-push suite; any real
+desktop portal.
 
 ## Final integration review
 

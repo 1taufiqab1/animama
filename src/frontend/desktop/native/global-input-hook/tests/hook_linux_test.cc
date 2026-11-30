@@ -3,6 +3,7 @@
 // It includes only the portable header, so it builds and runs on any host.
 #include "../src/hook_linux_keys.h"
 
+#include <cctype>
 #include <cstdlib>
 #include <iostream>
 #include <string>
@@ -151,6 +152,62 @@ int main() {
   Require(!SessionIsX11(nullptr, "wayland-0", ":0"), "a compositor socket");
   Require(!SessionIsX11("x11", nullptr, nullptr), "no display at all");
   Require(SessionIsX11("x11", "stale", ":0"), "X11 wins when it says so");
+
+  // The same rule decides the portal backend: Wayland, and only Wayland.
+  using animama_linux::SessionIsWayland;
+  Require(SessionIsWayland("wayland", nullptr), "a Wayland session");
+  Require(SessionIsWayland(nullptr, "wayland-0"), "a compositor socket alone");
+  Require(SessionIsWayland("tty", "wayland-0"), "a compositor from a console");
+  Require(!SessionIsWayland("x11", "stale"), "X11 wins when it says so");
+  Require(!SessionIsWayland(nullptr, nullptr), "no session named");
+  Require(!SessionIsWayland(nullptr, ""), "an empty compositor socket");
+  for (const char *type : {"x11", "wayland", "tty", ""})
+    for (const char *socket : {"wayland-0", ""})
+      Require(!(SessionIsWayland(type, socket) &&
+                SessionIsX11(type, socket, ":0")),
+              "a session is never both X11 and Wayland");
+
+  // The desktop portal takes a preferred trigger as modifiers and one
+  // xkbcommon key name joined by "+".
+  using animama_linux::PortalTrigger;
+  Require(PortalTrigger(KeyBinding("KeyV", 0)) == "v", "a bare letter");
+  Require(PortalTrigger(KeyBinding("KeyA", 1 | 4)) == "CTRL+SHIFT+a",
+          "Ctrl and Shift");
+  Require(PortalTrigger(KeyBinding("Enter", 1 | 2)) == "CTRL+ALT+Return",
+          "Ctrl and Alt with Return");
+  Require(PortalTrigger(KeyBinding("F8", 8)) == "LOGO+F8", "the Super key");
+  Require(PortalTrigger(KeyBinding("KeyA", 1 | 2 | 4 | 8)) ==
+              "CTRL+ALT+SHIFT+LOGO+a",
+          "every modifier, in one order");
+  Require(PortalTrigger(KeyBinding("Digit1", 2)) == "ALT+1", "a digit");
+  Require(PortalTrigger(KeyBinding("Space", 0)) == "space", "Space");
+  Require(PortalTrigger(KeyBinding("Backquote", 0)) == "grave", "Backquote");
+  Require(PortalTrigger(KeyBinding("ArrowUp", 0)) == "Up", "an arrow");
+  Require(PortalTrigger(KeyBinding("PageDown", 0)) == "Page_Down", "Page Down");
+  Require(PortalTrigger(KeyBinding("NumpadEnter", 0)) == "KP_Enter",
+          "the keypad's Enter");
+  Require(PortalTrigger(KeyBinding("F24", 0)) == "F24", "F24");
+  Require(!PortalTrigger(KeyBinding("NotAKey", 0)), "an unknown key");
+  Require(!PortalTrigger(KeyBinding("", 1)), "no key at all");
+  {
+    HookConfig mouse;
+    mouse.mouse = true;
+    mouse.button = 4;
+    Require(!PortalTrigger(mouse), "the portal has no mouse buttons");
+  }
+  // Every key the X11 hook can bind has a portal name, made only of the
+  // characters the shortcuts specification allows.
+  for (const auto &key : animama_linux::kKeys) {
+    const auto trigger = PortalTrigger(KeyBinding(key.code, 0));
+    Require(trigger.has_value() && !trigger->empty(),
+            std::string("a portal name for ") + key.code);
+    for (const char character : *trigger)
+      Require(std::isalnum(static_cast<unsigned char>(character)) != 0 ||
+                  character == '_',
+              std::string("only letters, digits and _ in ") + *trigger);
+    Require(XKeyCode(key.code) == key.evdev + 8,
+            std::string("one table serves both backends for ") + key.code);
+  }
 
   std::cout << "hook_linux_test: " << assertions << " assertions passed\n";
   return 0;
