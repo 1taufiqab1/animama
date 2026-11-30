@@ -463,7 +463,7 @@
     "pressToTalkDescription": "按住時暫時取消語音模式靜音。",
     "pressToTalkStatus": {
       "bound": "按鍵說話的按鍵由桌面環境管理。請在桌面環境的快速鍵設定中設定或變更。",
-      "boundTo": "桌面環境已將按鍵說話綁定到 {{trigger}}。如需變更，請使用桌面環境的快速鍵設定。",
+      "boundTo": "按鍵說話的按鍵由桌面環境管理，其描述為：{{trigger}}。如需變更，請使用桌面環境的快速鍵設定。",
       "pending": "正在等待桌面環境確認按鍵說話的按鍵。",
       "unavailable": {
         "unsupported_system": "此系統不支援全域按鍵說話。",

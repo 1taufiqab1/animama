@@ -124,7 +124,9 @@ type DesktopShortcutsStatus = {
 type PortalAnswer =
   | { state: "pending" }
   | { state: "bound"; trigger: string }
-  | { state: "unavailable"; reason: PressToTalkUnavailableReason };
+  | { state: "unavailable"; reason: PressToTalkUnavailableReason }
+  /** The portal could not be asked; `pressToTalkError` says why. */
+  | { state: "failed" };
 
 function waylandSession(): boolean {
   return (
@@ -390,7 +392,7 @@ class DesktopShortcutManager {
               : "wayland_not_bound",
         };
       } else {
-        this.portalAnswer = null;
+        this.portalAnswer = { state: "failed" };
         this.pressToTalkError = `Failed to start Press to talk shortcut hook: ${state.detail}`;
         writeLog("error", this.pressToTalkError);
       }
@@ -661,9 +663,13 @@ class DesktopShortcutManager {
       this.owner.isDestroyed() ||
       this.context.shortcutCaptureActive
     ) {
-      // Recording the shortcut again is how the person asks a desktop that
-      // bound nothing to try once more, even for the same key.
-      if (this.portalAnswer?.state === "unavailable")
+      // Recording a shortcut again is how the person asks a desktop that
+      // bound nothing, or could not be asked, to try once more, even for the
+      // same key.
+      if (
+        this.portalAnswer?.state === "unavailable" ||
+        this.portalAnswer?.state === "failed"
+      )
         this.stopPressToTalkHook();
       this.pressToTalkListening = false;
       return;

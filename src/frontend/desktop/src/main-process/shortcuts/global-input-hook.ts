@@ -120,7 +120,9 @@ function hookState(state: string, detail: string): GlobalInputHookState {
 }
 
 /** Keep the native surface narrow: it receives one validated binding and emits
- * only matched down/up transitions, never the user's general input stream.
+ * only matched down/up transitions, never the user's general input stream. A
+ * binding the desktop decides (Linux on Wayland) also reports its state: a
+ * fixed code, a failure message, or the desktop's own text for the key.
  */
 export function createGlobalInputHook(
   binding: NativeGlobalInputBinding = loadBinding(),

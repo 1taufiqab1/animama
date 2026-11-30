@@ -8,6 +8,7 @@
 #include <string>
 #include <thread>
 #include <utility>
+#include <vector>
 
 // One portal session with one shortcut, on a thread and a D-Bus connection of
 // its own. Nothing here reads input: the desktop sends `Activated` and
@@ -36,8 +37,9 @@ constexpr char kShortcutId[] = "press-to-talk";
 // Shown by a desktop that asks the person to confirm the binding.
 constexpr char kShortcutDescription[] = "Press to talk (hold)";
 constexpr char kNotAnswering[] = "The desktop portal did not answer.";
-// The desktop's own text for the key reaches the settings page; keep it short.
+// Text from the desktop reaches the settings page and the log; keep it short.
 constexpr size_t kMaxTriggerLength = 120;
+constexpr size_t kMaxErrorLength = 200;
 
 struct Portal {
   HookEventCallback emit;
@@ -51,6 +53,11 @@ struct Portal {
   std::string sender;
   std::string session;
   guint response_subscription = 0;
+  // Every other signal subscription, to end with the hook.
+  std::vector<guint> subscriptions;
+  guint name_watch = 0;
+  // Whether the portal service has been seen on the bus.
+  bool portal_present = false;
   guint timeout = 0;
   bool bound = false;
   bool down = false;
@@ -110,15 +117,30 @@ void StartTimeout(Portal *portal) {
   g_source_unref(source);
 }
 
-// A call that returns without waiting for a person. `nullptr` is failure;
-// a stop cancels it at once.
+// A call that returns without waiting for a person. `nullptr` is failure,
+// and `failure` then says why, unless the hook was stopped: a stop cancels the
+// call at once and has nothing to report.
 GVariant *Call(Portal *portal, const char *path, const char *interface,
                const char *method, GVariant *parameters,
-               const GVariantType *reply) {
-  return g_dbus_connection_call_sync(
+               const GVariantType *reply, std::string *failure = nullptr) {
+  GError *error = nullptr;
+  GVariant *result = g_dbus_connection_call_sync(
       portal->connection, kPortalName, path, interface, method, parameters,
       reply, G_DBUS_CALL_FLAGS_NONE, ANIMAMA_PORTAL_TIMEOUT_MS,
-      portal->cancelled, nullptr);
+      portal->cancelled, &error);
+  if (!error)
+    return result;
+  if (failure && !g_cancellable_is_cancelled(portal->cancelled)) {
+    if (g_error_matches(error, G_IO_ERROR, G_IO_ERROR_TIMED_OUT)) {
+      *failure = kNotAnswering;
+    } else {
+      // The portal's own words, without GDBus's prefix naming the error.
+      g_dbus_error_strip_remote_error(error);
+      *failure = std::string(error->message).substr(0, kMaxErrorLength);
+    }
+  }
+  g_error_free(error);
+  return nullptr;
 }
 
 std::string TriggerDescription(GVariant *shortcuts, bool *found) {
@@ -153,6 +175,9 @@ void OnResponse(GDBusConnection *, const char *, const char *, const char *,
   auto *pending = static_cast<PendingResponse *>(data);
   Portal *portal = pending->portal;
   const ResponseHandler handler = pending->handler;
+  // Not an answer this file can read: keep waiting, up to the deadline.
+  if (!g_variant_is_of_type(parameters, G_VARIANT_TYPE("(ua{sv})")))
+    return;
   guint32 code = 2;
   GVariant *results = nullptr;
   g_variant_get(parameters, "(u@a{sv})", &code, &results);
@@ -193,6 +218,11 @@ void OnBound(Portal *portal, guint32 code, GVariant *results) {
   const std::string description = TriggerDescription(shortcuts, &found);
   if (shortcuts)
     g_variant_unref(shortcuts);
+  // A desktop may answer yes and bind nothing: the result is the subset it
+  // bound, and some register the shortcut without a key for the person to
+  // assign later. The session stays open, and `ShortcutsChanged` says when.
+  if (!found)
+    return Unbind(portal, "not_bound");
   portal->bound = true;
   portal->report("bound", description);
 }
@@ -202,21 +232,30 @@ void OnShortcutSignal(GDBusConnection *, const char *, const char *,
                       gpointer data) {
   auto *portal = static_cast<Portal *>(data);
   const std::string name = member;
+  // Only the portal's owner can send these, but a payload of the wrong shape
+  // is still ignored, not read.
   if (name == "ShortcutsChanged") {
+    if (!g_variant_is_of_type(parameters, G_VARIANT_TYPE("(oa(sa{sv}))")))
+      return;
     const char *session = nullptr;
     GVariant *shortcuts = nullptr;
     g_variant_get(parameters, "(&o@a(sa{sv}))", &session, &shortcuts);
-    if (portal->bound && portal->session == session) {
+    if (!portal->session.empty() && portal->session == session) {
       bool found = false;
       const std::string description = TriggerDescription(shortcuts, &found);
-      if (found)
+      if (found) {
+        // Rebound, or bound for the first time after an empty answer.
+        portal->bound = true;
         portal->report("bound", description);
-      else
+      } else if (portal->bound) {
         Unbind(portal, "not_bound");
+      }
     }
     g_variant_unref(shortcuts);
     return;
   }
+  if (!g_variant_is_of_type(parameters, G_VARIANT_TYPE("(osta{sv})")))
+    return;
   const char *session = nullptr;
   const char *id = nullptr;
   guint64 timestamp = 0;
@@ -248,17 +287,19 @@ void OnSessionClosed(GDBusConnection *, const char *, const char *,
 
 void OnSessionCreated(Portal *portal, guint32 code, GVariant *results) {
   ClearTimeout(portal);
+  if (code != 0)
+    // The desktop will not give this app a shortcut session.
+    return Unbind(portal, "not_bound");
   const char *session = nullptr;
   // The portal documents this object path as, in fact, a string.
-  if (code != 0 ||
-      !(g_variant_lookup(results, "session_handle", "&s", &session) ||
+  if (!(g_variant_lookup(results, "session_handle", "&s", &session) ||
         g_variant_lookup(results, "session_handle", "&o", &session)) ||
       !g_variant_is_object_path(session))
     return Fail(portal, "The desktop portal did not open a shortcut session.");
   portal->session = session;
-  g_dbus_connection_signal_subscribe(
+  portal->subscriptions.push_back(g_dbus_connection_signal_subscribe(
       portal->connection, kPortalName, kSessionInterface, "Closed", session,
-      nullptr, G_DBUS_SIGNAL_FLAGS_NONE, OnSessionClosed, portal, nullptr);
+      nullptr, G_DBUS_SIGNAL_FLAGS_NONE, OnSessionClosed, portal, nullptr));
 
   ExpectResponse(portal, "animama_bind", OnBound);
   GVariantBuilder shortcut;
@@ -278,13 +319,16 @@ void OnSessionCreated(Portal *portal, guint32 code, GVariant *results) {
   // No window to place the desktop's dialog over: the binding belongs to the
   // app, not to one of its windows. The answer may wait on the person, so it
   // has no timeout; only the call itself does.
+  std::string failure;
   GVariant *reply = Call(
       portal, kPortalPath, kShortcutsInterface, "BindShortcuts",
       g_variant_new("(oa(sa{sv})sa{sv})", session, &shortcuts, "", &options),
-      G_VARIANT_TYPE("(o)"));
+      G_VARIANT_TYPE("(o)"), &failure);
   if (!reply) {
-    if (!g_cancellable_is_cancelled(portal->cancelled))
-      Fail(portal, kNotAnswering);
+    // No request exists, so nothing may arrive as its answer.
+    ForgetResponse(portal);
+    if (!failure.empty())
+      Fail(portal, failure);
     return;
   }
   g_variant_unref(reply);
@@ -295,7 +339,28 @@ void OnConnectionClosed(GDBusConnection *, gboolean, GError *, gpointer data) {
   ClearTimeout(portal);
   portal->session.clear();
   portal->response_subscription = 0;
+  // The portal went with the bus; its loss needs no second report.
+  portal->portal_present = false;
   Fail(portal, "The connection to the desktop portal was lost.");
+}
+
+void OnPortalAppeared(GDBusConnection *, const char *, const char *,
+                      gpointer data) {
+  static_cast<Portal *>(data)->portal_present = true;
+}
+
+// The portal service left the bus: it crashed, was upgraded or was restarted.
+// Its sessions died with it, so a held key would never be released and the
+// binding is gone, whatever a new portal instance later offers.
+void OnPortalVanished(GDBusConnection *, const char *, gpointer data) {
+  auto *portal = static_cast<Portal *>(data);
+  if (!portal->portal_present)
+    return;
+  portal->portal_present = false;
+  ClearTimeout(portal);
+  ForgetResponse(portal);
+  portal->session.clear();
+  Unbind(portal, "not_bound");
 }
 
 // Returns false when there is nothing to wait for: the portal is absent, a
@@ -350,11 +415,14 @@ bool Begin(Portal *portal) {
   }
   g_variant_unref(version);
 
+  portal->name_watch = g_bus_watch_name_on_connection(
+      portal->connection, kPortalName, G_BUS_NAME_WATCHER_FLAGS_NONE,
+      OnPortalAppeared, OnPortalVanished, portal, nullptr);
   for (const char *member : {"Activated", "Deactivated", "ShortcutsChanged"})
-    g_dbus_connection_signal_subscribe(
+    portal->subscriptions.push_back(g_dbus_connection_signal_subscribe(
         portal->connection, kPortalName, kShortcutsInterface, member,
         kPortalPath, nullptr, G_DBUS_SIGNAL_FLAGS_NONE, OnShortcutSignal,
-        portal, nullptr);
+        portal, nullptr));
 
   ExpectResponse(portal, "animama_session", OnSessionCreated);
   GVariantBuilder options;
@@ -363,12 +431,14 @@ bool Begin(Portal *portal) {
                         g_variant_new_string("animama_session"));
   g_variant_builder_add(&options, "{sv}", "session_handle_token",
                         g_variant_new_string("animama_press_to_talk"));
+  std::string failure;
   GVariant *reply = Call(portal, kPortalPath, kShortcutsInterface,
                          "CreateSession", g_variant_new("(a{sv})", &options),
-                         G_VARIANT_TYPE("(o)"));
+                         G_VARIANT_TYPE("(o)"), &failure);
   if (!reply) {
-    if (!g_cancellable_is_cancelled(portal->cancelled))
-      Fail(portal, kNotAnswering);
+    ForgetResponse(portal);
+    if (!failure.empty())
+      Fail(portal, failure);
     return false;
   }
   g_variant_unref(reply);
@@ -384,23 +454,37 @@ void RunPortal(Portal *portal) {
 
   // Fail closed: never leave a microphone hold active behind a dead hook.
   Release(portal);
+  // Nothing reports from here on.
+  portal->emit = [](bool) {};
+  portal->report = [](const std::string &, const std::string &) {};
   ClearTimeout(portal);
   if (portal->connection) {
     g_signal_handlers_disconnect_by_data(portal->connection, portal);
+    if (portal->name_watch != 0)
+      g_bus_unwatch_name(portal->name_watch);
+    ForgetResponse(portal);
+    for (const guint subscription : portal->subscriptions)
+      g_dbus_connection_signal_unsubscribe(portal->connection, subscription);
     if (!portal->session.empty() &&
         !g_dbus_connection_is_closed(portal->connection)) {
-      // Tell the desktop the binding is gone. A second is plenty: the app may
-      // be quitting.
-      GVariant *closed = g_dbus_connection_call_sync(
-          portal->connection, kPortalName, portal->session.c_str(),
-          kSessionInterface, "Close", nullptr, nullptr,
-          G_DBUS_CALL_FLAGS_NONE, 1000, nullptr, nullptr);
-      if (closed)
-        g_variant_unref(closed);
+      // Tell the desktop the binding is gone, without waiting to hear back:
+      // the app may be quitting, and the portal ends a session anyway when
+      // its client leaves the bus.
+      g_dbus_connection_call(portal->connection, kPortalName,
+                             portal->session.c_str(), kSessionInterface,
+                             "Close", nullptr, nullptr,
+                             G_DBUS_CALL_FLAGS_NO_AUTO_START, -1, nullptr,
+                             nullptr, nullptr);
+      g_dbus_connection_flush_sync(portal->connection, nullptr, nullptr);
     }
     g_dbus_connection_close_sync(portal->connection, nullptr, nullptr);
     g_object_unref(portal->connection);
     portal->connection = nullptr;
+    // Closing and unsubscribing leave their last notices queued on this
+    // context, and those hold the connection. Run them, or every stop would
+    // keep a connection and its descriptors.
+    while (g_main_context_iteration(portal->context, FALSE)) {
+    }
   }
   g_main_context_pop_thread_default(portal->context);
 }

@@ -6878,7 +6878,7 @@ export default interface Resources {
       "pressToTalkDescription": "Temporarily unmute Voice Mode while held.",
       "pressToTalkStatus": {
         "bound": "Your desktop holds the Press to talk key. Set or change it in your desktop's shortcut settings.",
-        "boundTo": "Your desktop bound Press to talk to {{trigger}}. To change it, use your desktop's shortcut settings.",
+        "boundTo": "Your desktop holds the Press to talk key and describes it as: {{trigger}}. To change it, use your desktop's shortcut settings.",
         "pending": "Waiting for your desktop to confirm the Press to talk key.",
         "unavailable": {
           "unsupported_system": "Global Press to talk is not available on this system.",

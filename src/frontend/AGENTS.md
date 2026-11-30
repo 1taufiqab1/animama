@@ -328,9 +328,13 @@ or migration behavior.
 - Keep preload APIs small, typed, and exposed through `window.animamaDesktop`.
   Do not expose Node APIs directly to the React renderer.
 - Global Press-to-talk uses the first-party N-API addon under
-  `desktop/native/global-input-hook`: listen-only CoreGraphics on macOS and
-  low-level keyboard/mouse hooks on Windows. Native code receives only one
-  validated binding and emits only down/up transitions. Do not restore
+  `desktop/native/global-input-hook`: listen-only CoreGraphics on macOS,
+  low-level keyboard/mouse hooks on Windows, XInput 2 raw events on a Linux
+  X11 session and the desktop portal's GlobalShortcuts on a Linux Wayland
+  session. Native code receives only one validated binding and emits only
+  down/up transitions, plus on Wayland the state of the binding the desktop
+  decides (a fixed code, a failure message or the desktop's text for the
+  key). Do not restore
   `uiohook-napi`, forward raw global input to JavaScript, suppress events, or
   skip the target-native build/audit/signing checks.
 

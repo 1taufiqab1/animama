@@ -239,8 +239,10 @@ Sources: the XDG Desktop Portal documentation for
       build, passed at `6a77da29f` and again after each merge of `main`,
       last at `2a905656c`. Step 2 waits for the Windows host.
 - [ ] Phase 8: Press to talk on Wayland through the desktop portal (#976).
-      Authorized 2026-11-30; implemented and unit-tested, with the native
-      build, the stage and the review still to run.
+      Authorized 2026-11-30; implemented from `45faddbdd`. Phase checks,
+      the native build and the stage pass. Review #1 found three required
+      and eleven optional items, all dispositioned; its recheck is pending.
+      No real desktop portal has been exercised.
 - [ ] A published Linux download. Owner decision of 2026-11-30; a separate
       change after this plan merges (Decision Log). Not part of this plan.
 - [ ] Phase 7: documentation and decision record. Not started; after G1.
@@ -2235,11 +2237,165 @@ unless stated; staged, uncommitted work, index tree `6cc714d43db2`):
 | Fake-portal test, compiled by hand against GLib headers unpacked from the distribution's package | Pass: 68 assertions |
 | `hook_linux.cc`, `hook_linux_portal.cc` and `addon.cc` (with and without `__linux__`), `-fsyntax-only -Wall -Wextra -Werror` | Pass |
 
-Not yet run, because the host lacked the GLib development package when
-this was recorded: `pnpm desktop:build` and the addon's `node-gyp` build;
-`pnpm desktop:test:native-input` as a script; the stage, audit and package
-with the new addon. Not run at all: the full pre-push suite; any real
-desktop portal.
+After the GLib development package was installed (`libglib2.0-dev`
+2.80.0-6ubuntu3.10), at commit `235fdfcc9` (tree `fe8186d0acb7`), same host
+and working directory:
+
+| Command | Result |
+| --- | --- |
+| `pnpm desktop:test:native-input` | Pass: 1060 matcher assertions, 68 fake-portal assertions |
+| `pnpm desktop:build` | Pass; the addon needs `libX11`, `libXi`, the three GLib libraries, `libstdc++` and `libc`, with no run path |
+| The built addon loaded in Node 24 | On this Wayland session without a portal: started, then `unavailable`, `no_portal`. A mouse binding refused. With `XDG_SESSION_TYPE=x11`: started and stopped. With no session variables: unsupported |
+| `pnpm desktop:linux:build` (stage, audit, package) | Pass in 5 minutes: `runtime audit: OK`; `runtime inventory: OK`; manifest 4359 files; minimum `glibc-2.38`; AppImage 422 172 205 bytes |
+| The AppImage, with the owner at the window (software WebGL) | Switching Anima raises no error; Settings shows the `wayland_no_portal` note under Press to talk; quit with exit 0 |
+
+Against the rehearsal's audit report: the same 185 ELF files and the same
+minimum. The one difference is the addon's needed libraries, which gain the
+three GLib ones; the hook still needs glibc 2.14.
+
+Not run: the full pre-push suite, by the owner's standing instruction; any
+real desktop portal; `pnpm web:lint` (the analysis reviewer ran ESLint on
+the six touched web files, which passed).
+
+#### Code Review #1 Findings
+
+Reviewed source: commit `235fdfcc9` against `45faddbdd`. High-risk tier: one
+analysis reviewer and one checks reviewer.
+
+Checks reviewer, on exports of the commit: `pnpm desktop:test` (48 files
+passed, 2 skipped; 811 passed, 17 skipped), `pnpm check`,
+`pnpm desktop:build`, `pnpm desktop:test:native-input` and the web tests (52
+files, 455 tests) pass and match the record, as does `check_source.py`. The
+fake-portal test passed 74 times of 74, including 32 concurrent runs and 10
+on one contended processor, and left no bus daemon behind on success,
+failure or kill. A direct `node-gyp` build showed no compiler warning. With
+`__linux__` undefined, the preprocessed `addon.cc` is byte-identical to the
+baseline's, so the macOS and Windows translation units are unchanged. Not
+reproduced: a clang or MSVC compile, including the macOS run of the changed
+matcher test.
+
+- **P8-C1 (required, record only).** The check record still listed the
+  native build, the native test script and the stage as not run.
+- **P8-C2 (optional).** A failing assertion in the fake-portal test aborted
+  instead of exiting 1: `exit` ran static destructors over the client's
+  joinable thread.
+- **P8-C3 (optional).** Most of the test's time was four expired one-second
+  `Session.Close` waits, and no case showed a stop being prompt with a live
+  session.
+- **P8-C4 (optional, not in this change).** `pnpm desktop:build` hides
+  `node-gyp`'s compiler output when it succeeds.
+
+Analysis reviewer, who drove the client against its own fake portals, under
+the address and undefined-behaviour sanitizers:
+
+- **P8-F1 (required).** A bind the desktop answers with success and no
+  shortcut, which the portal's documentation allows, was reported as bound.
+  A shortcut the desktop binds later was ignored, because the
+  `ShortcutsChanged` handler required an existing binding; KDE's backend
+  registers a dismissed shortcut without a key for exactly that.
+- **P8-F2 (required).** Nothing watched the portal service's name. With the
+  key held and the portal gone from the bus, no release came for 800 ms and
+  none would until the hook stopped: an open microphone, and a binding
+  Settings still showed as live.
+- **P8-F3 (required).** Every stop after a connection had opened leaked the
+  main context, its descriptor and the connection: 400 cycles took open
+  descriptors from 58 to 458. Closing queues the connection's last notice on
+  a context that was never run again.
+- **P8-F4 (optional).** Signal payloads were unpacked without a type check;
+  a malformed `Activated` crashed the process. Only the portal's owner can
+  send one.
+- **P8-F5 (optional).** A failed answer had no retry short of another key
+  or a restart; a refused session counted as a failure, which raises an
+  error on every Anima; a D-Bus error reply was reported as "did not
+  answer"; and after a rejected bind a late response could still bind.
+- **P8-F6 (optional).** A stop could block Electron's main thread for a
+  second waiting on `Session.Close`, against the header's own comment.
+- **P8-F7 (optional).** `boundTo` treated the desktop's text as a key name,
+  but GNOME sends a phrase ("Press …").
+- **P8-F8 (optional).** The test used a fake portal after its scope ended:
+  the client's `Close` was dispatched during the next case.
+- **P8-F9 (optional).** Five further mutations of the client passed the
+  test: no cancel on stop, the session deadline left running after a bind,
+  no connection-closed handler, another session's `ShortcutsChanged`
+  accepted, any string accepted as a session handle. Untested also: a
+  refusing Registry, and the settings modal's wiring of the note.
+- **P8-F10 (optional).** The frontend agent guide and a comment still said
+  native code emits only down and up. The shortcut's description in a
+  desktop's dialog is English only, recorded as a result and not as a
+  decision against C10.
+
+Confirmed sound: the shared `addon.cc` and `binding.gyp` for macOS and
+Windows; the protocol against the portal's interface definitions; the
+trigger strings against the shortcuts specification; a stop during a hung
+call; ownership of state events through the thread-safe function, including
+at teardown; that only down, up, a state code, a fixed message or the
+desktop's capped text leaves native code; the manager's state rules and
+their agreement with the native session rule; the web note and the four
+translations.
+
+Could not verify: any real portal, and how each desktop treats an empty or
+unmatched application ID; how this session sits beside Electron's own
+portal session under the same ID.
+
+Result: blocked on P8-F1, P8-F2 and P8-F3.
+
+#### Code Review #1 Revisions
+
+- **P8-F1: accepted.** A successful answer without the shortcut reports
+  `not_bound` and leaves the session open; `ShortcutsChanged` for the
+  session then binds it, or rebinds it, whether or not a binding existed.
+- **P8-F2: accepted.** The client watches the portal's name on its own
+  connection. When it leaves the bus the hold is released, the session is
+  forgotten and `not_bound` is reported, so recording the shortcut asks the
+  new portal.
+- **P8-F3: accepted.** On stop the client unsubscribes, closes, and runs its
+  context until nothing is queued.
+- **P8-F4: accepted.** Each payload's type is checked before it is read.
+- **P8-F5: accepted.** The manager remembers a failed answer and stops the
+  hook when a shortcut is recorded after it, as after an unavailable one. A
+  refused session is `not_bound`. A failed call carries the portal's own
+  message, capped at 200 characters; "did not answer" is kept for a timeout.
+  A rejected call drops its response subscription.
+- **P8-F6 and P8-C3: accepted.** `Session.Close` is sent without waiting
+  for a reply and flushed; the header says what the code does.
+- **P8-F7: accepted.** "…holds the Press to talk key and describes it as:
+  {{trigger}}." in five locales.
+- **P8-F8 and P8-C2: accepted.** The fake answers what is queued for it
+  before it goes out of scope, and a failed assertion leaves with `_Exit`.
+- **P8-F9: accepted, except the modal.** New fake-portal cases cover each
+  named mutation, the Registry that refuses, and the three required
+  findings. The settings modal's wiring has no test: the modal has no
+  harness, and the owner saw the note in the running app.
+- **P8-F10: accepted for the guide and the comment.** The English-only
+  description is raised for the owner: a localized one would have the shell
+  pass text into the native binding.
+- **P8-C1: accepted.** The record above.
+- **P8-C4: not changed.** It predates this work.
+- Left as it is: recording any shortcut, not only Press to talk, asks the
+  desktop again after an unavailable or failed answer.
+
+Each repair's case was added first and seen failing against the reviewed
+client, starting with the live-session stop at 1001 ms. Against the repaired
+client the test passes its 171 assertions, 15 times of 15, and under the
+address and undefined-behaviour sanitizers. Thirteen mutations, one per
+repair and per gap named in P8-F9, each fail it.
+
+Repair check (WSL2 host, working directory `src/frontend`, staged work,
+index tree `b6e678e55da6`):
+
+| Command | Result |
+| --- | --- |
+| `pnpm desktop:test:native-input` | Pass: 1060 and 171 assertions |
+| `pnpm desktop:test` | Pass: 48 files passed, 2 skipped; 812 tests passed, 17 skipped |
+| `pnpm desktop:build` | Pass |
+| `pnpm check` | Pass |
+| `pnpm prettier:check` | Pass |
+| `pnpm exec vitest run src/ui/settings src/hooks src/ui/sidebar` (from `web`) | Pass: 52 files, 455 tests |
+| `python3 scripts/public-release/check_source.py` (repository root) | Pass |
+| The built addon loaded in Node 24 | As before the repair |
+| `pnpm desktop:linux:build` | Pass in 3 min 30 s: `runtime audit: OK`; `runtime inventory: OK`; 185 ELF files; minimum `glibc-2.38`; the addon's needed libraries unchanged; AppImage 422 172 342 bytes |
+
+Repair budget: one of two rounds used.
 
 ## Final integration review
 

@@ -43,7 +43,11 @@ describe("Press to talk status note", () => {
 
   it("shows the key the desktop bound, which may differ from the one recorded", () => {
     const bound = render("listening", null, "Ctrl+`");
-    expect(bound).toContain("Ctrl+`");
+    expect(bound).toContain("describes it as: Ctrl+`.");
+    // Some desktops answer with a phrase, which must read as a quotation.
+    expect(render("listening", null, "Press Ctrl+`")).toContain(
+      "describes it as: Press Ctrl+`.",
+    );
     expect(bound).toContain("desktop&#x27;s shortcut settings");
     // Some desktops bind the key in their own configuration and name none.
     const unnamed = render("listening", null, "");

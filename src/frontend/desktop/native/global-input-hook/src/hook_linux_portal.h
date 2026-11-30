@@ -27,5 +27,6 @@ void LinuxSetHookStateCallback(HookStateCallback callback);
 bool PortalStartHook(const HookConfig &config, HookEventCallback emit,
                      HookStateCallback report, std::string *error);
 
-// Ends the session and returns promptly, even in the middle of the handshake.
+// Ends the session and returns without waiting for the portal, whether the
+// handshake is still under way or a session is live.
 void PortalStopHook();

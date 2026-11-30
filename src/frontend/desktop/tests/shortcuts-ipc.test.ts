@@ -298,6 +298,26 @@ describe("Press to talk status", () => {
     expect(lastBroadcast().pressToTalk.state).toBe("inactive");
   });
 
+  it("asks the desktop again when the shortcut is recorded after a failure", async () => {
+    session("linux", true);
+    await configure();
+    answer({ state: "failed", detail: "The desktop portal did not answer." });
+    hook.stop.mockClear();
+    hook.start.mockClear();
+
+    await invoke(SHORTCUTS_SET_CONTEXT_CHANNEL, {
+      shortcutCaptureActive: true,
+    });
+    expect(hook.stop).toHaveBeenCalled();
+    const status = (await invoke(SHORTCUTS_SET_CONTEXT_CHANNEL, {
+      shortcutCaptureActive: false,
+    })) as Status;
+
+    expect(hook.start).toHaveBeenCalledTimes(1);
+    expect(status.pressToTalk.state).toBe("pending");
+    expect(status.error).toBeNull();
+  });
+
   it("asks the desktop again when the shortcut is recorded after a refusal", async () => {
     session("linux", true);
     await configure();
