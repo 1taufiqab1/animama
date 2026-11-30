@@ -56,7 +56,8 @@ merged `origin/main` at `be048d5b3` as `d3d27742d`, so the pull request now
 shows this work alone. "Merge of `main`" under the final integration review
 records the conflicts, checks and review. A second merge on 2026-11-28
 (`a9834ae96` as `9a2fd8fc1`) brought in the commits the macOS and Windows
-0.1.7 releases were built from, so the Linux gates run on that code.
+0.1.7 releases were built from, so the Linux gates run on that code. A third
+on 2026-11-30 (`1abeb548d` as `2a905656c`) cleared two new conflicts.
 
 ### Where Linux is refused or missing today
 
@@ -192,7 +193,7 @@ specifications.
 - [ ] Gate G5, macOS and Windows unchanged. Added by the integration review
       (FI-F1) and taken up by the owner on 2026-11-24. Step 1, the macOS
       build, passed at `6a77da29f` and again after each merge of `main`,
-      last at `9a2fd8fc1`. Step 2 waits for the Windows host.
+      last at `2a905656c`. Step 2 waits for the Windows host.
 - [ ] Phase 7: documentation and decision record. Not started; after G1.
 - [ ] Final integration review and the single full pre-push run. The review
       of Phases 1–6 is recorded below: no code finding, one plan amendment
@@ -1808,6 +1809,11 @@ Step 1 a third time, 2026-11-28, after the second merge of `main`: commit
 in three minutes; `runtime audit: OK`; `runtime inventory: OK`. The app was
 not started.
 
+Step 1 a fourth time, 2026-11-30, after the third merge of `main`: commit
+`2a905656c` (tree `c063e64caef1`), same host, command and conditions. Exit 0
+in three minutes; `runtime audit: OK`; `runtime inventory: OK`. The app was
+not started.
+
 Step 2 is open. Windows 10 support is on `main`, so it can run.
 
 ### Phase 7: documentation and decision record
@@ -1993,6 +1999,64 @@ only three release records (`release-policy.json`, `size-approvals.json`,
 passes; `pnpm desktop:mac:build` passes (gate G5). Not rerun: the Linux
 container suite, since no desktop source changed, and the full pre-push
 suite. No separate review: nothing was resolved by hand.
+
+#### Third merge, 2026-11-30
+
+`origin/main` at `1abeb548d` (27 commits) merged as `2a905656c` (tree
+`c063e64caef1`). Two conflicts, both resolved by keeping both sides:
+`licenses/source-review.json` (the entries for `main`'s shortcut-permission
+hook beside the switch-setting hook) and the hook imports in
+`ApplicationSettingsModal.tsx`. `main`'s Press to talk permission work
+merged without conflict into `shortcuts-ipc.ts`; it acts on macOS only.
+
+Checks at the merge's tree (macOS arm64, working directory `src/frontend`
+unless stated):
+
+| Command | Result |
+| --- | --- |
+| `pnpm desktop:test` | Pass: 48 files passed, 2 skipped; 796 tests passed, 16 skipped |
+| `pnpm desktop:check` | Pass |
+| `pnpm check` | Pass |
+| `pnpm prettier:check` | Pass |
+| `pnpm exec vitest run src/ui/settings src/hooks src/ui/sidebar src/ui/generate src/app/local-runtime/setup` (from `web`) | Pass: 78 files, 760 tests |
+| `python3 scripts/public-release/check_source.py` (repository root) | Pass |
+| `pnpm desktop:mac:build` | Pass; see gate G5 |
+| `pnpm desktop:test` in a `node:24-bookworm` container (aarch64, not the reference system), at `a6aef5a66` | Pass: 48 files passed, 2 skipped; 784 tests passed, 29 skipped |
+
+Not run: the full pre-push suite, browser tests, anything on Linux x64.
+
+##### Merge Review #2 Findings
+
+Reviewed source `2a905656c`, both parents and the merge base, high-risk
+tier. No blocking finding. In every file both sides touched, the merge
+equals each parent's change; the licence file has each of the three hook
+entries once and no duplicate. No macOS permission prompt, note or button
+can show on Linux: they all hang on `requiresPermission`, which is false on
+X11 (granted) and on Wayland (unsupported), and the new settings channel
+acts on macOS only. The merged catalogs carry both sides' keys.
+
+Checks rerun independently on an export: the desktop suite with 48 files
+passed, 2 skipped; 796 tests passed, 16 skipped; and the sidebar,
+shortcut-permission, voice-shortcut and menu-entry web tests (10 files, 56
+tests passed).
+
+Not blocking: the shortcuts IPC test's hook mock lacked
+`pressToTalkUnsupportedReason`, so the unsupported path threw inside the
+mock and no test saw the reason (this predates the merge); two desktop
+documents still describe Linux as before this work; on Wayland the reason
+reaches the person only as a toast, and `main`'s new note slot in the
+shortcut recorder could carry it.
+
+Result: pass.
+
+##### Merge Review #2 Revisions
+
+- **Mock and missing test: accepted.** `a6aef5a66` completes the mock and
+  adds a case that fails without it; `pnpm desktop:test` then passes with
+  797 tests. A test-only change, verified by that run.
+- **Documents: Phase 7.**
+- **Reason in the recorder's note slot: deferred to G4,** which is where
+  the Wayland wording is first seen.
 
 #### Merge Review #1 Findings
 
