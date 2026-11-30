@@ -239,7 +239,9 @@ Sources: the XDG Desktop Portal documentation for
       build, passed at `6a77da29f` and again after each merge of `main`,
       last at `2a905656c`. Step 2 waits for the Windows host.
 - [ ] Phase 8: Press to talk on Wayland through the desktop portal (#976).
-      Proposed 2026-11-30; waits for the owner's agreement to its section.
+      Authorized 2026-11-30; in progress.
+- [ ] A published Linux download. Owner decision of 2026-11-30; a separate
+      change after this plan merges (Decision Log). Not part of this plan.
 - [ ] Phase 7: documentation and decision record. Not started; after G1.
 - [ ] Final integration review and the single full pre-push run. The review
       of Phases 1–6 is recorded below: no code finding, one plan amendment
@@ -348,6 +350,18 @@ Sources: the XDG Desktop Portal documentation for
   acceptance is automated tests against a fake portal on a private session
   bus plus a manual check by the issue's reporter on Hyprland, and Wayland
   stays unclaimed (D11). The phase is planned after the rehearsal record.
+- 2026-11-30, owner. Phase 8 is authorized with its open points OP1–OP5 as
+  proposed. The comment on #976 (OP4) is still shown to the owner before it
+  is posted.
+- 2026-11-30, owner. A Linux AppImage is to be offered as a download, which
+  reverses D1 and, with it, P6: a published build needs the licence records
+  completed and the owner's redistribution review (C2). Nothing is published
+  from this branch or from the WSL2 rehearsal build. The download is built
+  from the merged `main` commit after Phase 8, the gates and the merge, and
+  the README's Download table gains its row then. How it is published (the
+  release target tables, the review receipt, the destination, the version
+  wording in About and D4's no-update rule) is a separate change to plan
+  after this one merges; this plan's scope stays the source build.
 
 Agent proposals, accepted by the owner with the plan on 2026-11-24:
 
@@ -2078,8 +2092,8 @@ file; `python3 scripts/public-release/check_source.py`.
 
 ### Phase 8: Press to talk on Wayland through the desktop portal
 
-Status: proposed 2026-11-30; not started. It waits for the owner's agreement
-to this section and its open points.
+Status: authorized by the owner on 2026-11-30 with the open points below
+as proposed (Decision Log).
 
 Review tier: high risk. Native code, a new D-Bus client and a change to what
 the shortcut status tells the renderer.
