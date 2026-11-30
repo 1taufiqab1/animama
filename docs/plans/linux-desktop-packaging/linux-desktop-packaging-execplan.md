@@ -189,6 +189,10 @@ specifications.
       recheck. The owner accepted PD10 with the plan. The hook also ran
       against a virtual X server in a Linux container. The full pre-push
       suite has not been run.
+- 2026-11-30, rehearsal on WSL2 at `ad8fec26d` (Ubuntu 24.04, x86_64; not
+  the reference system, and no gate is marked by it): the stage, the audit
+  and the AppImage package passed on their first Linux x64 run, and the app
+  started and ran. See "Rehearsal on WSL2" after the gates.
 - [ ] Gates G1–G4 on the reference system. Owner and hardware.
 - [ ] Gate G5, macOS and Windows unchanged. Added by the integration review
       (FI-F1) and taken up by the owner on 2026-11-24. Step 1, the macOS
@@ -201,6 +205,19 @@ specifications.
 
 ## Surprises & Discoveries
 
+- 2026-11-30, WSL2 rehearsal. PyInstaller copies the builder's own
+  `libstdc++.so.6`, `libgcc_s.so.1` and `libz.so.1` into the frozen backend,
+  and no licence record names them. The copied `libstdc++` needs glibc 2.38,
+  the same floor the locally built PostgreSQL sets on that builder.
+- 2026-11-30, WSL2 rehearsal. On a Wayland session the Press to talk reason
+  is raised as an error each time the Anima changes, not shown once where
+  the shortcut is set.
+- 2026-11-30, WSL2 rehearsal. Electron turns WebGL off under WSLg and the
+  Anima view has no fallback, so a system without WebGL shows "The page
+  could not load" for every Anima. Any platform would.
+- 2026-11-30, WSL2 rehearsal. The static AppImage launcher's own notice
+  lists libzstd and zlib beside musl, libfuse and squashfuse; the
+  `appimage-toolset` licence record names only the last three.
 - 2026-11-26, merging `main`. On Linux the vault gate asks the encryptor
   what would protect a value before the vault is opened, so an encryptor
   that fails altogether stops in recovery. `main`'s new behaviour, starting
@@ -279,6 +296,16 @@ specifications.
   an xcb rewrite would close the second case.
 - 2026-11-24, owner. Accepted the corrected wording of the entry above in
   place of a further recheck, which closes Phase 6's review.
+- 2026-11-30, owner. Press to talk on Wayland through the desktop portal
+  ([#976](https://github.com/raymond-van/animama/issues/976)) joins this
+  branch and pull request, which reverses PD10's deferral of a portal
+  version. The repeated error found in the WSL2 rehearsal is fixed with it.
+  Chosen with it: the portal client lives in the native input-hook addon and
+  uses GDBus; the recorded key is sent as the preferred trigger and the
+  desktop decides, with mouse buttons still unavailable on Wayland;
+  acceptance is automated tests against a fake portal on a private session
+  bus plus a manual check by the issue's reporter on Hyprland, and Wayland
+  stays unclaimed (D11). The phase is planned after the rehearsal record.
 
 Agent proposals, accepted by the owner with the plan on 2026-11-24:
 
@@ -1815,6 +1842,172 @@ in three minutes; `runtime audit: OK`; `runtime inventory: OK`. The app was
 not started.
 
 Step 2 is open. Windows 10 support is on `main`, so it can run.
+
+### Rehearsal on WSL2
+
+2026-11-30. A rehearsal of G1's commands and of the run-time behaviour WSL
+can show, on a Windows 11 machine's WSL2 distribution. It is the first stage,
+audit, package and start of the app on Linux x64. It is not the reference
+system, so it marks no gate and no acceptance criterion.
+
+Source: commit `ad8fec26d` (tree `7c2f6e2d480e`), with `origin/main` at
+`1abeb548d` already merged and nothing newer on `main`. A new, clean Git
+worktree of an existing clone on the Linux filesystem (ext4), not a fresh
+clone; umask 022; `git lfs pull` done. No source file was changed, so every
+result below is of that commit.
+
+Environment:
+
+| Item | Value |
+| --- | --- |
+| Distribution | Ubuntu 24.04.4 LTS under WSL2 |
+| Kernel | `6.18.58.1-microsoft-standard-WSL2`, x86_64 |
+| C library | glibc 2.39 |
+| Compiler and tools | gcc 13.3.0, binutils 2.42, GNU Make 4.3, perl 5.38.2 |
+| Node, pnpm, uv | 24.15.0, 10.33.0, 0.12.21 |
+| Git, Git LFS | 2.43.0, 3.4.1 |
+| `python3` | 3.12.10 from a conda distribution first on the path; the system's is 3.12.3. Both are Linux builds |
+| Session | WSLg: `WAYLAND_DISPLAY` and `DISPLAY` both set, `XDG_SESSION_TYPE` and `XDG_CURRENT_DESKTOP` empty. Electron itself ran on its X11 backend |
+| Secret store | None: no Secret Service or KWallet name on the session bus |
+| User namespaces | `unshare -Ur true` exits 0; the kernel has no AppArmor restriction on them |
+
+Prerequisite packages: already present were `build-essential` 12.10ubuntu1
+(gcc, g++, make), `binutils` 2.42-4ubuntu2.11, `pkg-config`, `git-lfs`,
+`python3` 3.12.3, `fuse3` 3.14.0-5build1 (which provides `fusermount3` and
+the `fusermount` link) and `libfuse2t64` 2.9.9-8.1build1. Installed for this
+run: `libx11-dev` 2:1.8.7-1ubuntu0.1 and `libxi-dev` 2:1.8.1-1ubuntu0.1.
+The PostgreSQL build needed nothing further: the lock configures it without
+ICU, readline, zlib and GSSAPI, and the release tarball needs neither bison
+nor flex.
+
+Build, from `src/frontend` unless stated, each heavy command through
+`scripts/heavy-slot.py`:
+
+| Command | Result |
+| --- | --- |
+| `git fetch origin && git log --oneline HEAD..origin/main` | Empty; the pull request reported no conflict |
+| `python3 scripts/models/browser_speech.py acquire` (repository root) | Pass: set acquired and verified |
+| `pnpm install --frozen-lockfile` | Pass |
+| `pnpm desktop:runtime:stage -- --platform linux --arch x64` | Pass in 3 min 12 s with cold Python and PostgreSQL caches: manifest of 4359 files, none missing or unexpected; `runtime audit: OK` |
+| `pnpm desktop:runtime:audit -- --platform linux --arch x64` | Pass: `runtime audit: OK` |
+| `pnpm desktop:linux` | Pass in 40 s: `Unsigned development AppImage: release/Animama-0.1.7-x86_64.AppImage; runtime inventory: OK` |
+| `pnpm desktop:test` | Pass: 48 files passed, 2 skipped; 796 tests passed, 17 skipped |
+| `pnpm desktop:test:native-input` | Pass: 589 Linux matcher assertions |
+| `ANIMAMA_VAULT_HARNESS_EXPECT=unprotected pnpm desktop:test:vault` | Pass: selected store `gnome_libsecret`; new ciphertext and vault file both unprotected |
+
+The 17 skipped tests all need macOS, Windows or a staged runtime for one of
+them. The Linux-host-only cases ran and passed: the guard killed outright,
+and the `glibc-999.0` minimum (P1-F2).
+
+What the build produced:
+
+- **Stage report.** Installed bytes: browser runtimes 326 579 118, Electron
+  288 065 063, frozen backend 344 161 944, licences 9 604 852, package
+  overhead 1 502 453, PostgreSQL 16 112 052, starter content 32 264 296, web
+  JavaScript 25 460 751. Core installed 1 043 750 529 of the 1 610 612 736
+  cap; core download 442 603 007 of 786 432 000. 603 licence records are
+  pending review, as for any unreviewed build.
+- **Audit report.** 185 ELF files (178 runtime, 1 app, 6 Electron). Every
+  run path is `$ORIGIN`-relative and stays inside the stage; none is empty,
+  so the empty-element rule met no real file. A fresh cluster reported
+  pgvector 0.8.6, and the backup and restore check passed.
+- **Minimum system.** `glibc-2.38` in the manifest, on a builder with glibc
+  2.39. Nine files need 2.38: the six PostgreSQL programs, `libpq.so.5`,
+  `vector.so` and the copied `libstdc++.so.6`. The guard needs 2.34, the
+  input hook 2.14, and Electron's own files at most 2.25.
+- **Compiler.** `native-build.json`: `gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1)
+  13.3.0`, `glibc 2.39`, system libraries only.
+- **Launcher.** Toolset `1.0.3`, the static launcher (electron-builder
+  fetched `appimage-tools-runtime-20251108`). It mounted through FUSE with
+  the `fusermount` helper on every start; `--appimage-extract-and-run` was
+  not needed. PD5's fallback was not exercised.
+- **AppImage.** `Animama-0.1.7-x86_64.AppImage`, 422 155 943 bytes. Its
+  desktop entry has `Exec=AppRun %U` and no sandbox switch. electron-builder
+  warned that `desktopName` is unset, so a desktop may not associate the
+  running window with an entry.
+- **System libraries PyInstaller copied into `backend/`.** Three, each
+  byte-identical to the builder's own file: `libstdc++.so.6` and
+  `libgcc_s.so.1` (Ubuntu's `libstdc++6` and `libgcc-s1`
+  14.2.0-4ubuntu2~24.04.1; GPL 3 with the GCC runtime library exception) and
+  `libz.so.1` (`zlib1g` 1.3; zlib licence). The licence inventory names none
+  of them. The other libraries in `backend/_internal` come from wheels,
+  under hashed names, and `libpython3.12.so.1.0` from the build interpreter.
+- **Licences of what the AppImage toolset bundles.** The AppImage holds
+  exactly the six libraries the `appimage-toolset` record names (`libXss`,
+  `libXtst`, `libappindicator3`, `libindicator3`, `libgconf-2`,
+  `libnotify`), with no licence text for any of them. The launcher's own
+  embedded notice lists type2-runtime, musl, libfuse, squashfuse, libzstd
+  and zlib; the record omits the last two. The terms remain recorded by
+  family and unverified per file.
+
+Run time, on the AppImage above, with the owner watching the window. Data
+root `~/.local/share/Animama`, which did not exist before and was created
+by these runs (`XDG_DATA_HOME` unset).
+
+| Check | Result |
+| --- | --- |
+| Start | Starts under WSLg through the FUSE mount |
+| `--no-sandbox` | Refused: the message box "Animama cannot start without its sandbox" names the switch, the cause and the remedy; exit 1; `chromium_sandbox_disabled_refused` in the log; no service process seen. The launcher did not add the switch itself, because `unshare -Ur true` succeeds here |
+| `ELECTRON_DISABLE_SANDBOX=1` | Refused the same way; exit 1; no service process |
+| Renderer sandbox | The renderer ran in its own user and PID namespaces with a seccomp filter. The GPU and network-service processes showed no seccomp filter; recorded, not judged here |
+| Consent page | Shown before any vault, database or process record existed. The owner confirmed its text: it names provider keys, any ChatGPT sign-in and the database password |
+| Quit on the consent page | Exit 0; no vault, no database, no service process |
+| Next start after Quit | Asked again |
+| Continue | Clicked once: ready 18.6 s later. The vault begins `v10` with mode 600 in a folder of mode 700 |
+| Next start after Continue | Not asked again |
+| Storage notes | The owner confirmed the red note beside the key field in first run and in App Settings, and on the ChatGPT plan card |
+| Version wording | The owner confirmed the rebuild line in About |
+| Fresh-profile journey | Blocked at first by WSL graphics (below). With `--enable-unsafe-swiftshader` the owner confirmed: reopening on the last visited Anima with its Avatar, chat with both starter Animas, cancellation, Pocket TTS speaking, fullscreen, PiP and Quick Chat opening and closing |
+| Quit from the app | Runtime stopped 1.4 s after the request, and 1.1 s on a later run; exit 0; process record emptied |
+| `SIGTERM` to Electron | Everything gone in 1.1 s; exit 0 |
+| Electron killed outright | The three guards and their services (PostgreSQL, the server, the cleanup worker) were gone 0.8 s later; none remained after 30 s; the AppImage mount was released. The next start reached ready on the same origin |
+| Killed, then started again at once (P2-F5) | Ready 14.7 s after the kill, on the same origin, without `previous_runtime_running`. The first launch's services were already gone, so the lazily detached mount case did not arise |
+
+Found, none of it repaired in this session:
+
+- **WebGL is off under WSLg.** Electron 45 reports `webgl: disabled_off`
+  there, and Chromium no longer falls back to software WebGL by itself. The
+  Anima view has no fallback, so every Anima page and New Chat showed "The
+  page could not load". This is the app's behaviour on any system without
+  WebGL, not a packaging fault. The journey above used
+  `--enable-unsafe-swiftshader`, a launch switch for this run only.
+- **Press to talk on the Wayland session.** The app reported "Global Press
+  to talk needs an X11 session on Linux. A Wayland session does not let an
+  app listen for a held key." It appeared as an error each time the owner
+  switched Anima, not once in the shortcut settings. Open; see the Decision
+  Log entry of 2026-11-30.
+- **The refusal creates the data root.** A refused start had already
+  created Electron's profile folders and `runtime/logs/main.log`. No vault,
+  database or process record is written.
+- **A blank error line.** Each start logs one empty `[ERROR]` line while
+  PostgreSQL starts: the first `pg_isready` poll fails, as expected, with
+  nothing on standard error, and `runCommand` logs that empty text. Cosmetic,
+  and in code every platform shares.
+
+Not run:
+
+- `pnpm desktop:test:termination`: it cannot pass the consent page, and this
+  system has no secret store.
+- The full pre-push suite, `pnpm check`, `pnpm desktop:check` and
+  `pnpm prettier:check`: no source file changed.
+
+Not applicable on WSL, left to the gates:
+
+- Press to talk and click-through themselves. WSLg presents as Wayland, so
+  both are off by design; only the message above was seen.
+- i3, PiP floating, workspaces and transparency, global shortcuts from
+  another application, Launch at login, and the application-menu entry in a
+  launcher.
+- How the Avatar looks and performs: graphics here were software-rendered.
+- The secret-store paths: a protected vault, a store that appears later, and
+  recovery when a store disappears. No keyring was installed.
+- The AppArmor case, where the launcher adds `--no-sandbox` by itself.
+
+What the reference-system gates still have to establish: all of G1 on
+EndeavourOS, including its own measured minimum, which will differ from
+`glibc-2.38`; whether the static launcher runs there; the journey with real
+graphics; G2's data and upgrade checks and the termination harness; all of
+G3; all of G4.
 
 ### Phase 7: documentation and decision record
 
