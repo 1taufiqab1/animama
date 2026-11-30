@@ -316,7 +316,7 @@
     },
     "progress": "{{name}}の進行状況",
     "reloadWarning": "未保存の編集を先に保存してください。パックを有効化または削除すると、アプリが一時的に再読み込みされ、コンパニオンウィンドウが閉じます。",
-    "sizes": "ダウンロード {{download}} バイト · インストール後 {{installed}} バイト · 必要な空き容量 {{free}} バイト",
+    "sizes": "ダウンロード {{download}} · インストール後 {{installed}} · 必要な空き容量 {{free}}",
     "states": {
       "downloading": "ダウンロード中",
       "failed": "失敗",
@@ -446,6 +446,11 @@
       "toggle_voice_mute": "ミュートの切り替え"
     },
     "groupDescription": "プッシュトゥトークにはマウスボタンも使えます。",
+    "inputMonitoring": {
+      "allow": "許可",
+      "note": "プッシュトゥトークで、ほかのアプリが前面にあるときにショートカットを検知するには、macOS の「入力監視」が必要です。ほかのショートカットは入力監視なしで使えます。",
+      "openSettings": "「入力監視」の設定を開く"
+    },
     "issues": {
       "in_use": "{{action}} で既に使われています。",
       "modifier_required": "修飾キーを 1 つ以上含むショートカットを選んでください。",
@@ -480,9 +485,10 @@
       "update_pack_operation_active": "機能パックの変更が完了するまで待ってから再試行してください。",
       "update_pack_references_blocked": "このアップデートでは、参照中の拡張同梱コンテンツを維持できません。互換性のあるパックをインストールするか、それらの参照を外してから再試行してください。"
     },
+    "opensInBrowser": "（ブラウザーで開きます）",
     "progress": "アップデートのダウンロード",
     "restartWarning": "未保存の編集を先に保存してください。再起動するとコンパニオンウィンドウが閉じ、インストール前にローカルサービスが停止します。",
-    "sizes": "ダウンロード {{download}} バイト · 必要な空き容量 {{free}} バイト",
+    "sizes": "ダウンロード {{download}} · 必要な空き容量 {{free}}",
     "status": {
       "available": "アップデートがあります。承認するまでダウンロードは行われません。",
       "checking": "アップデートを確認中…",
@@ -493,7 +499,8 @@
       "up_to_date": "最新の状態です。"
     },
     "title": "デスクトップのアップデート",
-    "versionTitle": "Animama {{version}}"
+    "versionTitle": "Animama {{version}}",
+    "whatsNew": "{{version}} の変更内容"
   },
   "voice": {
     "capabilitiesFailed": "音声機能を確認できませんでした。設定を開き直して再試行してください。",

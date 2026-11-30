@@ -3,6 +3,7 @@ import {
   BrowserWindow,
   globalShortcut,
   ipcMain,
+  shell,
   type IpcMainInvokeEvent,
   type WebContents,
 } from "electron";
@@ -19,7 +20,15 @@ export const SHORTCUTS_CONFIGURE_CHANNEL = "anima:shortcuts:configure";
 export const SHORTCUTS_SET_CONTEXT_CHANNEL = "anima:shortcuts:set-context";
 export const SHORTCUTS_REQUEST_PERMISSIONS_CHANNEL =
   "anima:shortcuts:request-permissions";
+export const SHORTCUTS_OPEN_PERMISSION_SETTINGS_CHANNEL =
+  "anima:shortcuts:open-permission-settings";
 export const SHORTCUTS_GET_STATUS_CHANNEL = "anima:shortcuts:get-status";
+/**
+ * System Settings > Privacy & Security > Input Monitoring. macOS asks for this
+ * permission only once; after a denial this pane is the only way to grant it.
+ */
+export const MAC_INPUT_MONITORING_SETTINGS_URL =
+  "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent";
 export const SHORTCUTS_EVENT_CHANNEL = "anima:shortcuts:event";
 export const SHORTCUTS_STATUS_CHANGED_CHANNEL =
   "anima:shortcuts:status-changed";
@@ -652,6 +661,17 @@ export function installShortcutsIpc(): void {
 
   ipcMain.handle(SHORTCUTS_REQUEST_PERMISSIONS_CHANNEL, () =>
     manager.requestPermissions(),
+  );
+
+  ipcMain.handle(
+    SHORTCUTS_OPEN_PERMISSION_SETTINGS_CHANNEL,
+    async (event: IpcMainInvokeEvent) => {
+      assertMainWindowSender(event);
+      // Only macOS gates Press to talk's input hook behind a permission.
+      if (process.platform === "darwin") {
+        await shell.openExternal(MAC_INPUT_MONITORING_SETTINGS_URL);
+      }
+    },
   );
 
   ipcMain.handle(SHORTCUTS_GET_STATUS_CHANNEL, () => manager.getStatus());

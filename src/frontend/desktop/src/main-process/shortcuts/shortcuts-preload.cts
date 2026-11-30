@@ -4,6 +4,8 @@ const SHORTCUTS_CONFIGURE_CHANNEL = "anima:shortcuts:configure";
 const SHORTCUTS_SET_CONTEXT_CHANNEL = "anima:shortcuts:set-context";
 const SHORTCUTS_REQUEST_PERMISSIONS_CHANNEL =
   "anima:shortcuts:request-permissions";
+const SHORTCUTS_OPEN_PERMISSION_SETTINGS_CHANNEL =
+  "anima:shortcuts:open-permission-settings";
 const SHORTCUTS_GET_STATUS_CHANNEL = "anima:shortcuts:get-status";
 const SHORTCUTS_EVENT_CHANNEL = "anima:shortcuts:event";
 const SHORTCUTS_STATUS_CHANGED_CHANNEL = "anima:shortcuts:status-changed";
@@ -137,6 +139,9 @@ export function createShortcutsBridge() {
       invokeStatus(SHORTCUTS_SET_CONTEXT_CHANNEL, context),
     requestPermissions: () =>
       invokeStatus(SHORTCUTS_REQUEST_PERMISSIONS_CHANNEL),
+    openPermissionSettings: async (): Promise<void> => {
+      await ipcRenderer.invoke(SHORTCUTS_OPEN_PERMISSION_SETTINGS_CHANNEL);
+    },
     getStatus: () => invokeStatus(SHORTCUTS_GET_STATUS_CHANNEL),
     onEvent: (callback: ShortcutEventCallback) => {
       const listener = (_event: IpcRendererEvent, value: unknown) => {

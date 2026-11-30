@@ -1,9 +1,10 @@
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { IpcMainInvokeEvent } from "electron";
 
-const { handlers, registered } = vi.hoisted(() => ({
+const { handlers, registered, openExternal } = vi.hoisted(() => ({
   handlers: new Map<string, (...args: unknown[]) => unknown>(),
   registered: new Map<string, () => void>(),
+  openExternal: vi.fn<(url: string) => Promise<void>>(() => Promise.resolve()),
 }));
 
 vi.mock("electron", () => ({
@@ -25,6 +26,7 @@ vi.mock("electron", () => ({
       handlers.set(channel, callback);
     },
   },
+  shell: { openExternal },
 }));
 vi.mock("../src/main-process/logging.js", () => ({
   writeLog: () => undefined,
@@ -41,7 +43,9 @@ vi.mock("../src/main-process/shortcuts/global-input-hook.js", () => ({
 
 import {
   installShortcutsIpc,
+  MAC_INPUT_MONITORING_SETTINGS_URL,
   SHORTCUTS_CONFIGURE_CHANNEL,
+  SHORTCUTS_OPEN_PERMISSION_SETTINGS_CHANNEL,
   SHORTCUTS_EVENT_CHANNEL,
   SHORTCUTS_SET_CONTEXT_CHANNEL,
 } from "../src/main-process/shortcuts/shortcuts-ipc.js";
@@ -106,5 +110,54 @@ describe("desktop PiP shortcut", () => {
     });
 
     expect(registered.has("Ctrl+,")).toBe(true);
+  });
+});
+
+describe("Input Monitoring settings", () => {
+  const platform = process.platform;
+  const setPlatform = (value: NodeJS.Platform) =>
+    Object.defineProperty(process, "platform", {
+      value,
+      configurable: true,
+    });
+
+  beforeAll(() => {
+    installShortcutsIpc();
+  });
+  afterEach(() => {
+    setPlatform(platform);
+    openExternal.mockClear();
+  });
+
+  it("opens the macOS Input Monitoring pane for the main window", async () => {
+    setPlatform("darwin");
+
+    await invoke(SHORTCUTS_OPEN_PERMISSION_SETTINGS_CHANNEL, undefined);
+
+    expect(openExternal).toHaveBeenCalledWith(
+      MAC_INPUT_MONITORING_SETTINGS_URL,
+    );
+  });
+
+  it("does nothing on platforms without the permission", async () => {
+    setPlatform("win32");
+
+    await invoke(SHORTCUTS_OPEN_PERMISSION_SETTINGS_CHANNEL, undefined);
+
+    expect(openExternal).not.toHaveBeenCalled();
+  });
+
+  it("refuses a PiP window", async () => {
+    setPlatform("darwin");
+    const pip = {
+      sender: {
+        ...mainWindow,
+        getURL: () => "http://127.0.0.1:1/desktop/pip/a",
+      },
+    } as unknown as IpcMainInvokeEvent;
+    const handler = handlers.get(SHORTCUTS_OPEN_PERMISSION_SETTINGS_CHANNEL)!;
+
+    await expect(handler(pip)).rejects.toThrow("PiP windows");
+    expect(openExternal).not.toHaveBeenCalled();
   });
 });

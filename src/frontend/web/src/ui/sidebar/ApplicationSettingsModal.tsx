@@ -3,6 +3,7 @@ import { useProductApiClient } from "@animama/product-ui";
 import {
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -61,6 +62,7 @@ import {
 } from "@/lib/settings/desktop-shortcuts";
 import { useDesktopLoginItem } from "@/hooks/useDesktopLoginItem";
 import { useDesktopMenuEntry } from "@/hooks/useDesktopMenuEntry";
+import { useDesktopShortcutPermission } from "@/hooks/useDesktopShortcutPermission";
 import { useDesktopUpdates } from "@/hooks/useDesktopUpdates";
 import type { AppSettingsRequest } from "@/stores/app-settings-request-store";
 import { APPEARANCE_COLOR_TOKENS } from "@/lib/theme/appearance-overrides";
@@ -197,6 +199,8 @@ type ShortcutRecorderProps = {
   onStartRecording: () => void;
   onCancelRecording: () => void;
   onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
+  /** A status note shown under the row, such as a missing permission. */
+  children?: ReactNode;
 };
 
 function ShortcutRecorder({
@@ -209,6 +213,7 @@ function ShortcutRecorder({
   onStartRecording,
   onCancelRecording,
   onKeyDown,
+  children,
 }: ShortcutRecorderProps) {
   const { t } = useTranslation("settings");
   const { os } = useRuntimePlatform();
@@ -242,7 +247,58 @@ function ShortcutRecorder({
               )}
         </Button>
       }
-    />
+    >
+      {children}
+    </SettingsRow>
+  );
+}
+
+/**
+ * Press to talk sees its hold shortcut while another app is in front only with
+ * macOS Input Monitoring. Allow shows macOS's prompt if it was never answered;
+ * after a denial only System Settings can grant it.
+ */
+function InputMonitoringNote({
+  disabled,
+  onAllow,
+  onOpenSettings,
+}: {
+  disabled: boolean;
+  onAllow: () => void;
+  onOpenSettings?: () => void;
+}) {
+  const { t } = useTranslation("settings");
+  const noteId = useId();
+  return (
+    <div className="space-y-2">
+      <p id={noteId} className="text-muted-foreground text-xs">
+        {t("shortcuts.inputMonitoring.note")}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={disabled}
+          aria-describedby={noteId}
+          onClick={onAllow}
+        >
+          {t("shortcuts.inputMonitoring.allow")}
+        </Button>
+        {onOpenSettings ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            disabled={disabled}
+            aria-describedby={noteId}
+            onClick={onOpenSettings}
+          >
+            {t("shortcuts.inputMonitoring.openSettings")}
+          </Button>
+        ) : null}
+      </div>
+    </div>
   );
 }
 
@@ -1262,6 +1318,7 @@ export function ApplicationSettingsModal({
   const credentialsAvailable = useDesktopCredentialsAvailable();
   const desktopShortcutsAvailable =
     platform.isDesktop && Boolean(platform.desktopBridge.shortcuts);
+  const shortcutPermission = useDesktopShortcutPermission(open);
   const isAudioBusy = isBusy;
 
   /** Group fields for an entry: its stable ID and its searchable display name. */
@@ -1808,7 +1865,20 @@ export function ApplicationSettingsModal({
             onStartRecording={() => handleShortcutRecordingStart(row.action)}
             onCancelRecording={() => setRecordingShortcutAction(null)}
             onKeyDown={(event) => handleShortcutKeyDown(row.action, event)}
-          />
+          >
+            {row.action === "press_to_talk" &&
+            shortcutPermission.requiresPermission ? (
+              <InputMonitoringNote
+                disabled={isBusy}
+                onAllow={() => void shortcutPermission.request()}
+                onOpenSettings={
+                  shortcutPermission.openSettings
+                    ? () => void shortcutPermission.openSettings?.()
+                    : undefined
+                }
+              />
+            ) : null}
+          </ShortcutRecorder>
         ),
       };
     }),

@@ -314,7 +314,7 @@
     },
     "progress": "{{name}}进度",
     "reloadWarning": "请先保存未完成的编辑。启用或移除功能包会短暂重新加载应用并关闭伙伴窗口。",
-    "sizes": "下载 {{download}} 字节 · 安装后 {{installed}} 字节 · 需要 {{free}} 字节可用空间",
+    "sizes": "下载 {{download}} · 安装后 {{installed}} · 需要 {{free}} 可用空间",
     "states": {
       "downloading": "正在下载",
       "failed": "失败",
@@ -444,6 +444,11 @@
       "toggle_voice_mute": "切换静音"
     },
     "groupDescription": "按键说话也支持鼠标按键。",
+    "inputMonitoring": {
+      "allow": "允许",
+      "note": "按键说话需要 macOS 的“输入监控”权限，才能在其他应用位于前台时识别其快捷键。其他快捷键无需此权限即可使用。",
+      "openSettings": "打开“输入监控”设置"
+    },
     "issues": {
       "in_use": "已被“{{action}}”使用。",
       "modifier_required": "请选择至少包含一个修饰键的快捷键。",
@@ -478,9 +483,10 @@
       "update_pack_operation_active": "请等待功能包更改完成，然后重试。",
       "update_pack_references_blocked": "此更新无法保留你引用的扩展内置内容。请安装兼容的功能包或移除这些引用后再重试。"
     },
+    "opensInBrowser": "（在浏览器中打开）",
     "progress": "更新下载",
     "restartWarning": "请先保存未完成的编辑。重启会关闭伙伴窗口，并在安装前停止本地服务。",
-    "sizes": "下载 {{download}} 字节 · 需要 {{free}} 字节可用空间",
+    "sizes": "下载 {{download}} · 需要 {{free}} 可用空间",
     "status": {
       "available": "有可用更新。在你批准之前不会下载任何内容。",
       "checking": "正在检查更新…",
@@ -491,7 +497,8 @@
       "up_to_date": "已是最新版本。"
     },
     "title": "桌面版更新",
-    "versionTitle": "Animama {{version}}"
+    "versionTitle": "Animama {{version}}",
+    "whatsNew": "{{version}} 更新内容"
   },
   "voice": {
     "capabilitiesFailed": "无法检查语音功能。请重新打开设置以重试。",
