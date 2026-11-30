@@ -153,6 +153,46 @@ specifications.
   not by default. The app cannot detect this, so the documentation states it.
 - **Recommendation.** Implement.
 
+### R8 on Wayland through the desktop portal (2026-11-30)
+
+Added when the owner brought
+[#976](https://github.com/raymond-van/animama/issues/976) into this plan.
+Sources: the XDG Desktop Portal documentation for
+`org.freedesktop.portal.GlobalShortcuts` (interface version 2) and
+`org.freedesktop.host.portal.Registry`, and the XDG shortcuts specification.
+
+- **Approach.** A second Linux backend in the input-hook addon. On a Wayland
+  session it opens its own D-Bus connection with GDBus, creates a portal
+  session, binds one shortcut and turns the portal's `Activated` and
+  `Deactivated` signals into the hook's down and up. Electron's own
+  `globalShortcut` cannot serve: it reports the press only (spec C6).
+- **Who chooses the key.** The desktop. The app sends the recorded key as
+  `preferred_trigger` (`CTRL+SHIFT+a` form, xkbcommon key names). KDE and
+  GNOME may show their own dialog and may bind something else; the portal
+  answers with a `trigger_description`, which the app shows. A session can
+  bind once, so a newly recorded key means a new session, and a desktop may
+  keep its earlier choice. Hyprland binds nothing by itself: the user adds a
+  `global` bind to its configuration.
+- **Limits.** Keys only: the portal has no mouse buttons. Only desktops
+  whose portal offers the interface (KDE Plasma 5.27 and later, GNOME 48 and
+  later, Hyprland). The bind is asynchronous and may wait on a dialog, so
+  the hook reports a binding state as well as down and up.
+- **App identity.** The portal ties a session to an application ID. For an
+  app outside a sandbox that is the systemd scope's name, or whatever the
+  app registers through the host Registry, which must be the basename of an
+  installed `.desktop` file and must be registered before any other portal
+  call on that connection. An AppImage has such a file only while the R14
+  menu entry is on. What each desktop does with an empty or unmatched ID is
+  not documented and is the main unknown.
+- **Cost.** One native source of a few hundred lines, a key-name table, a
+  fake portal for tests, a status field with its settings text, and one new
+  build prerequisite: the GLib development headers.
+- **Testing.** No machine in this plan has the portal: the reference session
+  is X11 and WSLg's compositor offers none. The client is tested against a
+  fake portal on a private session bus. A real desktop is checked by the
+  issue's reporter on Hyprland, recorded as theirs. Wayland stays unclaimed
+  (D11).
+
 ## Progress
 
 - [x] Phase 1: Linux admitted as a runtime target. Implemented from
@@ -198,6 +238,8 @@ specifications.
       (FI-F1) and taken up by the owner on 2026-11-24. Step 1, the macOS
       build, passed at `6a77da29f` and again after each merge of `main`,
       last at `2a905656c`. Step 2 waits for the Windows host.
+- [ ] Phase 8: Press to talk on Wayland through the desktop portal (#976).
+      Proposed 2026-11-30; waits for the owner's agreement to its section.
 - [ ] Phase 7: documentation and decision record. Not started; after G1.
 - [ ] Final integration review and the single full pre-push run. The review
       of Phases 1–6 is recorded below: no code finding, one plan amendment
@@ -2033,6 +2075,91 @@ be the ones G1 followed.
 
 Checks: links resolve; `pnpm prettier:check` for any touched non-Markdown
 file; `python3 scripts/public-release/check_source.py`.
+
+### Phase 8: Press to talk on Wayland through the desktop portal
+
+Status: proposed 2026-11-30; not started. It waits for the owner's agreement
+to this section and its open points.
+
+Review tier: high risk. Native code, a new D-Bus client and a change to what
+the shortcut status tells the renderer.
+
+Requirements: R8 as the Decision Log entry of 2026-11-30 extends it, and the
+repeated error found in the WSL2 rehearsal. Acceptance: A8 for the Wayland
+path, by automated test and the reporter's check; nothing on Wayland is
+claimed. Depends on Phase 6.
+
+Steps, tests first:
+
+1. **Status, and the repeated error.** Today an unsupported hook puts an
+   English sentence into the status's `error`, and the renderer raises every
+   `error` as a toast each time an Anima mounts. Give the shortcut status a
+   Press to talk state of its own: listening, waiting for the desktop,
+   needs permission, or unavailable with a reason code (`wayland_no_portal`,
+   `wayland_mouse_binding`, `unsupported_system`), plus the trigger the
+   desktop reports. `error` keeps real failures only. Tests in
+   `tests/shortcuts-ipc.test.ts` for each state, and a web test that an
+   unavailable state raises no toast and shows its reason in the shortcut
+   recorder's note. Strings in five locales.
+2. **Trigger names.** In `hook_linux_keys.h`, map the binding's key codes
+   and modifiers to a portal trigger string, refusing a key the table does
+   not know. Covered by `tests/hook_linux_test.cc`, which compiles on any
+   host.
+3. **Portal client.** `src/hook_linux_portal.cc`: its own thread, main
+   context and D-Bus connection; an optional host Registry registration; the
+   `CreateSession` and `BindShortcuts` request and response sequence with a
+   timeout; `Activated` and `Deactivated` for its one shortcut ID;
+   `ShortcutsChanged`; and a stop that closes the session and releases a
+   held binding. It reports unsupported when the portal or the interface is
+   absent, and refuses a mouse binding. `hook_linux.cc` chooses X11 or the
+   portal from the same session rule as today.
+4. **Fake portal test.** `tests/hook_linux_portal_test.cc` starts a private
+   `dbus-daemon`, serves a fake portal on it and drives the real client: a
+   bind that succeeds and reports its trigger; press and release; a second
+   press without a release; a denied bind; a portal without the interface; a
+   portal that never answers; the session closed by the portal; stop while
+   held. `test-global-input-hook.mjs` builds and runs it on Linux and skips
+   it, with a logged reason, where `dbus-daemon` is missing.
+5. **Build and audit.** `binding.gyp` gains the source and GIO through
+   `pkg-config`; the Linux lock's library list gains `libgio-2.0.so.0`,
+   `libgobject-2.0.so.0` and `libglib-2.0.so.0`, which Electron already
+   needs. The stage and audit are run again and their reports compared with
+   the rehearsal's.
+6. **Shell.** The addon's callback carries the binding state to
+   `shortcuts-ipc.ts`; the shortcut settings show the desktop's trigger and
+   say where to change it.
+
+Checks, from `src/frontend`: `pnpm desktop:test`, `pnpm desktop:check`,
+`pnpm desktop:build`, `pnpm check`, `pnpm prettier:check`,
+`pnpm desktop:test:native-input`, the touched web tests, and on a Linux x64
+host the stage, audit and package.
+
+Limits to record: no real portal is exercised by any check in this plan
+except the reporter's. KDE and GNOME behaviour is untested and the
+documentation says so.
+
+Recovery: source-only. The portal keeps a binding only for a live session.
+
+Completion: the checks pass, the review finds no open blocker, the X11 path
+is shown unchanged by its existing tests, and the reporter's check is either
+recorded or listed as outstanding.
+
+Open points for the owner:
+
+- **OP1, build prerequisite.** GLib development headers join the
+  prerequisites (`libglib2.0-dev` on Ubuntu; part of `glib2` on Arch).
+- **OP2, application ID.** Proposed: register `com.animama.desktop`, the
+  name the R14 entry already uses, when the Registry exists, and carry on
+  unregistered when it refuses. Hyprland's behaviour with either is recorded
+  at the reporter's check.
+- **OP3, changing the key.** Proposed: the app shows the trigger the desktop
+  reports and points to the desktop's own settings. Recording a new key in
+  the app sends a new preference, which a desktop may ignore.
+- **OP4, the reporter.** A comment on #976 saying the work has moved into
+  this pull request and asking for the Hyprland check, posted or approved by
+  the owner.
+- **OP5, the spec.** Proposed: the Decision Log entry extends R8, as the
+  2026-11-28 entry did for R5, and the published issue is left as it is.
 
 ## Final integration review
 
