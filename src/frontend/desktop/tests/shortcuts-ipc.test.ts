@@ -31,6 +31,9 @@ vi.mock("electron", () => ({
 vi.mock("../src/main-process/logging.js", () => ({
   writeLog: () => undefined,
 }));
+const UNSUPPORTED_REASON = vi.hoisted(
+  () => "Global Press to talk is not available in this test.",
+);
 vi.mock("../src/main-process/shortcuts/global-input-hook.js", () => ({
   createGlobalInputHook: () => ({
     supported: false,
@@ -39,6 +42,7 @@ vi.mock("../src/main-process/shortcuts/global-input-hook.js", () => ({
     stop: vi.fn(),
     requestPermission: () => false,
   }),
+  pressToTalkUnsupportedReason: () => UNSUPPORTED_REASON,
 }));
 
 import {
@@ -110,6 +114,18 @@ describe("desktop PiP shortcut", () => {
     });
 
     expect(registered.has("Ctrl+,")).toBe(true);
+  });
+});
+
+describe("Press to talk without a usable input hook", () => {
+  it("reports the platform's reason as the status error", async () => {
+    installShortcutsIpc();
+    await invoke(SHORTCUTS_CONFIGURE_CHANNEL, { shortcuts: SHORTCUTS });
+    const status = (await invoke(SHORTCUTS_SET_CONTEXT_CHANNEL, {
+      voiceModeAvailable: true,
+    })) as { error: string | null };
+    // A Wayland session reaches the person through this text.
+    expect(status.error).toContain(UNSUPPORTED_REASON);
   });
 });
 
