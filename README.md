@@ -80,12 +80,7 @@ new. Select **More info**, check that the publisher is Raymond Van, then select
 **Run anyway**.
 
 **Linux:** build the AppImage from source. See [Linux](#linux) under
-Self-host → Desktop for the steps:
-
-- [Arch Linux and Arch-based (EndeavourOS, CachyOS)](#linux)
-- [Ubuntu and Debian](#linux); on Ubuntu 23.10 and later, also add
-  the [AppArmor profile](docs/frontend/desktop/troubleshooting.md#the-sandbox-on-linux)
-- [Fedora](#linux)
+Self-host → Desktop for the steps.
 
 ## AI Models
 
