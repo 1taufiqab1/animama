@@ -207,10 +207,12 @@ pnpm desktop:linux
 The app is written to
 `src/frontend/desktop/release/Animama-<version>-x86_64.AppImage`. It runs on the
 system that built it, or on one with a newer C library.
-[Linux AppImage](docs/frontend/desktop/platforms.md#linux-appimage) lists the
-Debian and Ubuntu packages, what has been tested, and what to expect on
-Wayland, which is untested apart from one community check of Press to talk on
-Hyprland.
+[Linux AppImage](docs/frontend/desktop/platforms.md#linux-appimage) has the
+prerequisites for Ubuntu, Debian and Fedora, what has been tested, and what to
+expect on Wayland, which is untested apart from one community check of Press to
+talk on Hyprland. On Ubuntu 23.10 and later, add the
+[AppArmor profile](docs/frontend/desktop/troubleshooting.md#the-sandbox-on-linux)
+before the first start, or the app refuses to run without its sandbox.
 
 </details>
 

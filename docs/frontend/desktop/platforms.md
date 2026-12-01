@@ -212,10 +212,15 @@ upgrades, and the X11 Press to talk hook with injected input outside the app.
 In its window, the app was only started and quit: chat, speech, the Avatar,
 fullscreen, PiP and Quick Chat (and how i3 places them), click-through,
 global shortcuts, Press to talk inside the app, Launch at login and the
-application-menu entry were not exercised. A community tester has run an
-earlier build on CachyOS with Hyprland. Other distributions and Wayland
-sessions are best effort; [Linux sessions](installation.md#linux-sessions) says
-what each session is expected to do.
+application-menu entry were not exercised. The build steps below were also
+followed in virtual machines of Ubuntu 24.04 with GNOME on Wayland, where the
+app started sandboxed under the AppArmor profile in
+[The sandbox on Linux](troubleshooting.md#the-sandbox-on-linux) and protected
+its keys with GNOME Keyring, and of Fedora 45, where it started on a bare X
+server without a secret store. A community tester has run an earlier build on
+CachyOS with Hyprland. Other distributions and Wayland sessions are best effort;
+[Linux sessions](installation.md#linux-sessions) says what each session is
+expected to do.
 
 Prerequisites on Arch Linux:
 
@@ -224,15 +229,37 @@ sudo pacman -S --needed base-devel git git-lfs nodejs-lts-krypton pnpm uv python
 git lfs install
 ```
 
-On Debian or Ubuntu (best effort; built and run only under WSL2):
-`build-essential git git-lfs pkg-config python3 libx11-dev libxi-dev
-libglib2.0-dev fuse3 libnss3`, with Node 24, pnpm and uv from their own
-installers. Electron also needs the usual desktop libraries, such as GTK 3 and
-ALSA, which a desktop installation already has. `git lfs install` is needed
-once per account where the `git-lfs` package does not run it, as on Arch. A
+On Ubuntu or Debian, which package neither Node 24 nor uv, take Node from nvm
+(pnpm comes with it through Corepack) and uv from its installer:
+
+```sh
+sudo apt install build-essential git git-lfs pkg-config python3 libx11-dev libxi-dev libglib2.0-dev fuse3 libnss3
+curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
+# Open a new shell so that nvm is on the PATH, then:
+nvm install 24
+corepack enable
+curl -LsSf https://astral.sh/uv/install.sh | sh
+git lfs install
+```
+
+On Ubuntu 23.10 and later, also add the AppArmor profile in
+[The sandbox on Linux](troubleshooting.md#the-sandbox-on-linux) before the first
+start.
+
+On Fedora, whose default `nodejs` is an older major version:
+
+```sh
+sudo dnf install gcc gcc-c++ make git git-lfs nodejs24 pnpm uv python3 pkgconf-pkg-config glib2-devel libX11-devel libXi-devel fuse3 nss bzip2
+git lfs install
+```
+
+Electron also needs the usual desktop libraries, such as GTK 3 and ALSA, which
+a desktop installation already has. `git lfs install` is needed once per
+account where the `git-lfs` package does not run it, as on Arch and Fedora. A
 system pnpm newer than the one `package.json` names in `packageManager`
-switches to that version by itself. `fuse2` is needed only if the legacy
-AppImage launcher is ever selected.
+switches to that version by itself. The stage downloads its own pinned Python
+through uv, even where the distribution's uv turns downloads off, as Fedora's
+does. `fuse2` is needed only if the legacy AppImage launcher is ever selected.
 
 The build needs 16 GB of memory, or a larger Node heap
 ([Build machine](runtime-staging.md#build-machine)). After `git lfs pull` and

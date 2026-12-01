@@ -192,11 +192,30 @@ AppImage launcher turned it off: it runs `unshare -Ur true` and adds
 `--no-sandbox` when that fails, which happens where unprivileged user
 namespaces are blocked, as AppArmor blocks them by default on Ubuntu 23.10 and
 later. `unshare -Ur true` exiting with 0 means they are allowed. To run Animama
-on such a system, allow user namespaces for it with an AppArmor profile, or
-lift the restriction for every program with
-`sudo sysctl kernel.apparmor_restrict_unprivileged_userns=0`. Starting it with
-`--no-sandbox` or `ELECTRON_DISABLE_SANDBOX=1` is refused the same way. No
-system with this restriction has been tested.
+on such a system, give the AppImage an AppArmor profile that allows user
+namespaces, as Ubuntu itself does for Chrome and other Electron apps:
+
+```sh
+sudo tee /etc/apparmor.d/animama >/dev/null <<'PROFILE'
+abi <abi/4.0>,
+include <tunables/global>
+
+profile animama /home/*/**/Animama*.AppImage flags=(unconfined) {
+  userns,
+
+  include if exists <local/animama>
+}
+PROFILE
+sudo apparmor_parser -r /etc/apparmor.d/animama
+```
+
+The profile matches an AppImage whose name starts with `Animama` anywhere in a
+home folder; change the path if you keep it elsewhere. It takes effect at once
+and is loaded again at every boot. On Ubuntu 24.04 the AppImage then starts with
+its sandbox on. Lifting the restriction for every program instead, with
+`sudo sysctl kernel.apparmor_restrict_unprivileged_userns=0`, also works but
+weakens the whole system. Starting Animama with `--no-sandbox` or
+`ELECTRON_DISABLE_SANDBOX=1` is refused the same way.
 
 ### The AppImage does not start
 

@@ -16,7 +16,7 @@ Developers building from source should use [Platform builds](platforms.md).
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | Apple silicon Mac, macOS 15 or later         | Signed previews published. macOS 15 and clean-machine testing are part of each release's acceptance. |
 | Windows x64: Windows 10 22H2 or Windows 11   | Signed per-user installer published. 0.1.7, the first release for Windows 10, was accepted on a clean Windows 10 22H2 system and on Windows 11 by installing it over a used, signed 0.1.6. The earlier 0.1.6 installs only on Windows 11 (build 22000 or later). |
-| Linux x64                                    | No download: build the AppImage from source ([Linux AppImage](platforms.md#linux-appimage)). It runs on the system that built it or one with a newer C library. Tested on Arch Linux with i3 on X11 and GNOME Keyring, in a virtual machine; other distributions and Wayland are best effort. |
+| Linux x64                                    | No download: build the AppImage from source ([Linux AppImage](platforms.md#linux-appimage)). It runs on the system that built it or one with a newer C library. Tested in virtual machines: Arch Linux with i3 on X11, Ubuntu 24.04 with GNOME on Wayland, and Fedora 45; other distributions and Wayland are best effort. Ubuntu 23.10 and later need an [AppArmor profile](troubleshooting.md#the-sandbox-on-linux). |
 | Intel Mac, universal Mac, Windows ARM, Linux arm64 | No supported self-contained release.                                                        |
 
 On Windows, releases from 0.1.7 and builds from current source accept Windows

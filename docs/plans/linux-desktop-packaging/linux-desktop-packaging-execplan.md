@@ -2232,6 +2232,41 @@ Hyprland on Wayland, GNOME Keyring, at `5a9215b41`) passed stage, audit,
 package, the vault and termination harnesses and the sandbox refusal there;
 it is supporting evidence only (Decision Log).
 
+### Other distributions: Ubuntu 24.04 and Fedora 45 VMs, 2026-12-01
+
+Because Linux stays a build from source (Decision Log), the owner asked for
+the documented steps to be followed on the most common distributions besides
+Arch. Both in VMs on the same host, from official cloud images, each a fresh
+clone of the branch with `NODE_OPTIONS=--max-old-space-size=4096`.
+
+- **Ubuntu 24.04.5** (kernel 6.8, glibc 2.39, GNOME 46 on Wayland after
+  installing `ubuntu-desktop-minimal`, AppArmor restricting user
+  namespaces): the apt packages in the docs, Node 24.23 through nvm with
+  Corepack, uv 0.13.10 from its installer. At `a6a1b3722`: stage, audit and
+  package pass in 6.6 minutes, minimum `glibc-2.38`; `pnpm desktop:test` had
+  one feature-pack test time out at 5 s while two VMs were building, and it
+  passed 3 of 3 alone. Run in the GNOME session: as a first user would
+  start it, the launcher added `--no-sandbox` and the app refused with its
+  message, starting no service. With a six-line AppArmor profile for
+  `/home/*/**/Animama*.AppImage` (`flags=(unconfined)`, `userns`), in the
+  style of Ubuntu's own Chrome profile, it reached ready with both renderers
+  in their own namespaces under a seccomp filter, and the vault was `v11`
+  under GNOME Keyring. The profile is in the troubleshooting guide.
+- **Fedora 45** (kernel 7.2, glibc 2.44, no desktop): `nodejs24` (the default
+  `nodejs` is 22), `pnpm` 10.33.0, `uv`, the `-devel` packages and `nss`.
+  Two stops before it passed: Fedora's packaged uv sets `python-downloads =
+  "manual"` in `/etc/uv/uv.toml`, so the stage could not fetch its pinned
+  interpreter (fixed in `4975fff1f`: the stage sets `UV_PYTHON_DOWNLOADS`
+  itself, uv's default elsewhere, test first); and the cloud image has no
+  `bzip2` for PostgreSQL's source archive (now in the documented packages).
+  At `4975fff1f`: stage, audit and package pass, minimum `glibc-2.44`;
+  `pnpm desktop:test` 48 files passed, 2 skipped; 820 tests passed, 17
+  skipped. Started on a bare X server: user namespaces are allowed, the
+  consent page appeared without a secret store, Continue reached ready with a
+  `v10` vault, both renderers sandboxed, quit with exit 0 and nothing left.
+
+Neither run exercised the journey, windows or shortcuts.
+
 ### Phase 7: documentation and decision record
 
 Done 2026-12-01: README (Linux steps, the keys sentence), `AGENTS.md`,
