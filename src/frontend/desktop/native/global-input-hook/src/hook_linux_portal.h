@@ -12,8 +12,10 @@
 #include "platform_hook.h"
 
 // `state` is "bound" (detail: the desktop's description of the key, possibly
-// empty), "unavailable" (detail: "no_portal" or "not_bound") or "failed"
-// (detail: a message). Called on the backend's thread.
+// empty), "unavailable" (detail: "no_portal" or "not_bound"), "unregistered"
+// (the desktop refused the app's ID and the request then failed; detail: the
+// failure's message) or "failed" (detail: a message). Called on the backend's
+// thread.
 using HookStateCallback =
     std::function<void(const std::string &state, const std::string &detail)>;
 

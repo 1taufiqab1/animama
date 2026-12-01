@@ -26,7 +26,10 @@ import { installFullscreenIpc } from "./main-process/fullscreen/fullscreen-ipc.j
 import { installTitleBarIpc } from "./main-process/window/title-bar.js";
 import { installPipIpc } from "./main-process/pip/pip-ipc.js";
 import { installQuickChatIpc } from "./main-process/quick-chat/quick-chat-ipc.js";
-import { installShortcutsIpc } from "./main-process/shortcuts/shortcuts-ipc.js";
+import {
+  installShortcutsIpc,
+  retryPressToTalk,
+} from "./main-process/shortcuts/shortcuts-ipc.js";
 import { installSessionGuards } from "./main-process/security/guards.js";
 import {
   createRendererCapability,
@@ -516,7 +519,11 @@ else {
     menuEntry: () => linuxEntries?.menuEntry() ?? { available: false },
     setMenuEntry: (enabled) => {
       if (!linuxEntries) throw new RuntimeError("feature_unavailable");
-      return linuxEntries.setMenuEntry(enabled);
+      const status = linuxEntries.setMenuEntry(enabled);
+      // A Wayland desktop knows the app by this entry, so a Press to talk
+      // binding it refused is worth asking for again.
+      void retryPressToTalk();
+      return status;
     },
     takeMenuCommand: () => menuCommands.take(),
   });

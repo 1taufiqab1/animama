@@ -468,6 +468,7 @@
       "unavailable": {
         "unsupported_system": "이 시스템에서는 전역 눌러서 말하기를 사용할 수 없습니다.",
         "wayland_mouse_binding": "Wayland에서는 전역 눌러서 말하기에 키보드 키만 사용할 수 있습니다. 마우스 버튼 대신 키를 선택하세요.",
+        "wayland_needs_menu_entry": "데스크톱 환경에서 Animama의 눌러서 말하기 단축키를 받아들이지 않았습니다. Wayland 데스크톱 환경은 애플리케이션 메뉴 항목으로 앱을 식별합니다. 앱 설정에서 “애플리케이션 메뉴에 표시”를 켜세요. 이미 켜져 있다면 단축키를 다시 기록하세요.",
         "wayland_no_portal": "이 데스크톱 환경에서는 전역 눌러서 말하기를 사용할 수 없습니다. Wayland에서는 KDE Plasma, GNOME 48 이상, Hyprland처럼 전역 단축키 포털을 제공하는 데스크톱 환경이 필요합니다.",
         "wayland_not_bound": "데스크톱 환경에서 눌러서 말하기 키를 지정하지 않았습니다. 다시 요청하려면 단축키를 다시 기록하세요."
       }

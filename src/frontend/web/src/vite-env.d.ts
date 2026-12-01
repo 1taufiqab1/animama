@@ -245,6 +245,7 @@ type DesktopPressToTalkStatus = {
     | "wayland_no_portal"
     | "wayland_mouse_binding"
     | "wayland_not_bound"
+    | "wayland_needs_menu_entry"
     | null;
   /** The key a Wayland desktop bound, in its own words; null elsewhere. */
   trigger: string | null;

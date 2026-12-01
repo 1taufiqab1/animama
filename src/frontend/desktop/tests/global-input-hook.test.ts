@@ -130,8 +130,17 @@ describe("a binding the desktop decides (Linux portal)", () => {
     current.emitState("unavailable", "not_bound");
     current.emitState("failed", "The desktop portal did not answer.");
     current.emit(true);
+    // The desktop would not take the app's ID, and then the request failed.
+    current.emitState("unregistered", "Not allowed for this app.");
 
-    expect(state.mock.calls).toEqual([
+    expect(state.mock.calls.at(-1)).toEqual([
+      {
+        state: "unavailable",
+        reason: "unregistered",
+        detail: "Not allowed for this app.",
+      },
+    ]);
+    expect(state.mock.calls.slice(0, -1)).toEqual([
       [{ state: "bound", trigger: "Ctrl+`" }],
       [{ state: "unavailable", reason: "no_portal" }],
       [{ state: "unavailable", reason: "not_bound" }],

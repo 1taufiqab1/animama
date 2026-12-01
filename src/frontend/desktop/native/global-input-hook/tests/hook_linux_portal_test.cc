@@ -104,6 +104,7 @@ struct FakePortal {
   // How this desktop behaves.
   bool owns_name = true;
   bool offers_shortcuts = true;
+  bool offers_registry = true;
   bool refuses_registration = false;
   // Takes the CreateSession call and never returns from it.
   bool hangs_session_call = false;
@@ -288,9 +289,10 @@ void StartFake(FakePortal *fake, const char *address) {
     g_dbus_connection_register_object(fake->connection, kPortalPath,
                                       fake->node->interfaces[0], &kCalls, fake,
                                       nullptr, nullptr);
-  g_dbus_connection_register_object(fake->connection, kPortalPath,
-                                    fake->node->interfaces[1], &kCalls, fake,
-                                    nullptr, nullptr);
+  if (fake->offers_registry)
+    g_dbus_connection_register_object(fake->connection, kPortalPath,
+                                      fake->node->interfaces[1], &kCalls, fake,
+                                      nullptr, nullptr);
   if (!fake->owns_name)
     return;
   GVariant *owned = g_dbus_connection_call_sync(
@@ -687,6 +689,57 @@ int main() {
     Expect("bound:Ctrl+`", "a bind without a registered ID");
     Require(fake.registered == "com.animama.desktop",
             "registration was attempted");
+    StopFake(&fake);
+  }
+
+  {
+    // A desktop that would not take the app's ID and then leaves the request
+    // unanswered: the ID is the likely reason, and one the person can put
+    // right, so it is not reported as a failure.
+    FakePortal fake;
+    fake.refuses_registration = true;
+    fake.answers_session = false;
+    StartFake(&fake, address);
+    Start(Binding("Backquote", true));
+    Expect("unregistered:The desktop portal did not answer.",
+           "a silent portal after a refused ID");
+    Require(Seen().find("failed") == std::string::npos,
+            "a refused ID is not a failure, saw " + Seen());
+    StopFake(&fake);
+  }
+
+  {
+    // The same when the request is rejected outright.
+    FakePortal fake;
+    fake.refuses_registration = true;
+    fake.bind_error = "Not allowed for this app.";
+    StartFake(&fake, address);
+    Start(Binding("Backquote", true));
+    Expect("unregistered:Not allowed for this app.",
+           "a rejected bind after a refused ID");
+    StopFake(&fake);
+  }
+
+  {
+    // A decline is the person's or the desktop's, whatever the ID.
+    FakePortal fake;
+    fake.refuses_registration = true;
+    fake.bind_code = 1;
+    StartFake(&fake, address);
+    Start(Binding("Backquote", true));
+    Expect("unavailable:not_bound", "a declined bind after a refused ID");
+    StopFake(&fake);
+  }
+
+  {
+    // A portal too old to register anyone has not refused this app.
+    FakePortal fake;
+    fake.offers_registry = false;
+    fake.answers_session = false;
+    StartFake(&fake, address);
+    Start(Binding("Backquote", true));
+    Expect("failed:The desktop portal did not answer.",
+           "a silent portal that has no Registry");
     StopFake(&fake);
   }
 

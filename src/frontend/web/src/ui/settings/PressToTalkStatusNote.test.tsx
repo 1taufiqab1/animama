@@ -35,6 +35,10 @@ describe("Press to talk status note", () => {
     expect(render("unavailable", "wayland_not_bound")).toContain(
       "Record the shortcut again",
     );
+    // A fresh AppImage on a Wayland desktop: it has no entry to be known by.
+    expect(render("unavailable", "wayland_needs_menu_entry")).toContain(
+      "Show in application menu",
+    );
   });
 
   it("says a Wayland desktop has yet to confirm the key", () => {

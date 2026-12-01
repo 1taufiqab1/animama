@@ -6883,6 +6883,7 @@ export default interface Resources {
         "unavailable": {
           "unsupported_system": "Global Press to talk is not available on this system.",
           "wayland_mouse_binding": "On Wayland, global Press to talk works with a keyboard key only. Choose a key instead of a mouse button.",
+          "wayland_needs_menu_entry": "Your desktop did not accept the Press to talk shortcut from Animama. A Wayland desktop knows an app by its application-menu entry: turn on “Show in application menu” in App Settings. If it is already on, record the shortcut again.",
           "wayland_no_portal": "Global Press to talk is not available on this desktop. On Wayland it needs a desktop that offers the Global Shortcuts portal, such as KDE Plasma, GNOME 48 or later, or Hyprland.",
           "wayland_not_bound": "Your desktop did not bind a key for Press to talk. Record the shortcut again to ask it once more."
         }

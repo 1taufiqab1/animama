@@ -30,6 +30,11 @@ export type GlobalInputHookState =
   | { state: "bound"; trigger: string }
   /** No portal offers global shortcuts, or the desktop bound nothing. */
   | { state: "unavailable"; reason: "no_portal" | "not_bound" }
+  /**
+   * The desktop would not take the app's ID, and the request then failed:
+   * it knows an app by its installed desktop entry. `detail` is for the log.
+   */
+  | { state: "unavailable"; reason: "unregistered"; detail: string }
   | { state: "failed"; detail: string };
 
 export type NativeGlobalInputBinding = {
@@ -108,6 +113,8 @@ function loadBinding(): NativeGlobalInputBinding {
 
 function hookState(state: string, detail: string): GlobalInputHookState {
   if (state === "bound") return { state, trigger: detail };
+  if (state === "unregistered")
+    return { state: "unavailable", reason: state, detail };
   if (
     state === "unavailable" &&
     (detail === "no_portal" || detail === "not_bound")

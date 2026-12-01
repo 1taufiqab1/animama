@@ -58,6 +58,9 @@ struct Portal {
   guint name_watch = 0;
   // Whether the portal service has been seen on the bus.
   bool portal_present = false;
+  // The portal knows the Registry and would not register this app's ID.
+  bool registration_refused = false;
+  bool was_bound = false;
   guint timeout = 0;
   bool bound = false;
   bool down = false;
@@ -88,6 +91,17 @@ void Fail(Portal *portal, const std::string &message) {
   portal->report("failed", message);
 }
 
+// The request for a binding did not get through. A desktop that had just
+// refused the app's ID most likely wants that ID, which the person can supply
+// by installing the app's desktop entry: report that, with the message for
+// the log, in place of a failure.
+void FailRequest(Portal *portal, const std::string &message) {
+  if (!portal->registration_refused || portal->was_bound)
+    return Fail(portal, message);
+  portal->bound = false;
+  portal->report("unregistered", message);
+}
+
 void ForgetResponse(Portal *portal);
 
 void ClearTimeout(Portal *portal) {
@@ -105,7 +119,7 @@ gboolean OnTimeout(gpointer data) {
   portal->timeout = 0;
   // An answer that comes after this would bind a hook already reported dead.
   ForgetResponse(portal);
-  Fail(portal, kNotAnswering);
+  FailRequest(portal, kNotAnswering);
   return G_SOURCE_REMOVE;
 }
 
@@ -227,6 +241,7 @@ void OnBound(Portal *portal, guint32 code, GVariant *results) {
   if (!found)
     return Unbind(portal, "not_bound");
   portal->bound = true;
+  portal->was_bound = true;
   portal->report("bound", description);
 }
 
@@ -249,6 +264,7 @@ void OnShortcutSignal(GDBusConnection *, const char *, const char *,
       if (found) {
         // Rebound, or bound for the first time after an empty answer.
         portal->bound = true;
+        portal->was_bound = true;
         portal->report("bound", description);
       } else if (portal->bound) {
         Unbind(portal, "not_bound");
@@ -298,7 +314,8 @@ void OnSessionCreated(Portal *portal, guint32 code, GVariant *results) {
   if (!(g_variant_lookup(results, "session_handle", "&s", &session) ||
         g_variant_lookup(results, "session_handle", "&o", &session)) ||
       !g_variant_is_object_path(session))
-    return Fail(portal, "The desktop portal did not open a shortcut session.");
+    return FailRequest(portal,
+                       "The desktop portal did not open a shortcut session.");
   portal->session = session;
   portal->subscriptions.push_back(g_dbus_connection_signal_subscribe(
       portal->connection, kPortalName, kSessionInterface, "Closed", session,
@@ -331,7 +348,7 @@ void OnSessionCreated(Portal *portal, guint32 code, GVariant *results) {
     // No request exists, so nothing may arrive as its answer.
     ForgetResponse(portal);
     if (!failure.empty())
-      Fail(portal, failure);
+      FailRequest(portal, failure);
     return;
   }
   g_variant_unref(reply);
@@ -399,14 +416,29 @@ bool Begin(Portal *portal) {
 
   // Registration has to precede every other portal call on this connection.
   // It fails on a portal too old to know it and while no desktop entry
-  // carries this ID; the desktop then identifies the app as best it can.
+  // carries this ID; the desktop then identifies the app as best it can. A
+  // refusal is remembered, because some desktops bind nothing for an app
+  // they cannot identify.
   GVariantBuilder registration;
   g_variant_builder_init(&registration, G_VARIANT_TYPE("a{sv}"));
-  GVariant *registered = Call(
-      portal, kPortalPath, kRegistryInterface, "Register",
-      g_variant_new("(sa{sv})", kApplicationId, &registration), nullptr);
-  if (registered)
+  GError *refusal = nullptr;
+  GVariant *registered = g_dbus_connection_call_sync(
+      portal->connection, kPortalName, kPortalPath, kRegistryInterface,
+      "Register", g_variant_new("(sa{sv})", kApplicationId, &registration),
+      nullptr, G_DBUS_CALL_FLAGS_NONE, ANIMAMA_PORTAL_TIMEOUT_MS,
+      portal->cancelled, &refusal);
+  if (registered) {
     g_variant_unref(registered);
+  } else {
+    portal->registration_refused =
+        !g_cancellable_is_cancelled(portal->cancelled) &&
+        !g_error_matches(refusal, G_DBUS_ERROR, G_DBUS_ERROR_UNKNOWN_METHOD) &&
+        !g_error_matches(refusal, G_DBUS_ERROR,
+                         G_DBUS_ERROR_UNKNOWN_INTERFACE) &&
+        !g_error_matches(refusal, G_DBUS_ERROR, G_DBUS_ERROR_UNKNOWN_OBJECT) &&
+        !g_error_matches(refusal, G_DBUS_ERROR, G_DBUS_ERROR_SERVICE_UNKNOWN);
+    g_error_free(refusal);
+  }
 
   GVariant *version = Call(
       portal, kPortalPath, "org.freedesktop.DBus.Properties", "Get",
@@ -443,7 +475,7 @@ bool Begin(Portal *portal) {
   if (!reply) {
     ForgetResponse(portal);
     if (!failure.empty())
-      Fail(portal, failure);
+      FailRequest(portal, failure);
     return false;
   }
   g_variant_unref(reply);

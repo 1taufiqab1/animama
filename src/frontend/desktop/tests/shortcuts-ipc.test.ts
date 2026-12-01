@@ -58,6 +58,7 @@ vi.mock("../src/main-process/shortcuts/global-input-hook.js", () => ({
 
 import {
   installShortcutsIpc,
+  retryPressToTalk,
   MAC_INPUT_MONITORING_SETTINGS_URL,
   SHORTCUTS_CONFIGURE_CHANNEL,
   SHORTCUTS_OPEN_PERMISSION_SETTINGS_CHANNEL,
@@ -140,7 +141,7 @@ describe("Press to talk status", () => {
   };
   type HookState =
     | { state: "bound"; trigger: string }
-    | { state: "unavailable"; reason: string }
+    | { state: "unavailable"; reason: string; detail?: string }
     | { state: "failed"; detail: string };
   const platform = process.platform;
   const environment = { ...process.env };
@@ -270,6 +271,52 @@ describe("Press to talk status", () => {
       expect(lastBroadcast().error).toBeNull();
     },
   );
+
+  it("asks for the application-menu entry when the desktop would not take the app's ID", async () => {
+    session("linux", true);
+    await configure();
+
+    answer({
+      state: "unavailable",
+      reason: "unregistered",
+      detail: "The desktop portal did not answer.",
+    });
+
+    expect(lastBroadcast().pressToTalk).toEqual({
+      state: "unavailable",
+      reason: "wayland_needs_menu_entry",
+      trigger: null,
+    });
+    // Not an error: a fresh AppImage starts in this state on such a desktop.
+    expect(lastBroadcast().error).toBeNull();
+  });
+
+  it("asks the desktop again once the application-menu entry changes", async () => {
+    session("linux", true);
+    await configure();
+    answer({ state: "unavailable", reason: "unregistered", detail: "" });
+    hook.stop.mockClear();
+    hook.start.mockClear();
+
+    await retryPressToTalk();
+
+    expect(hook.stop).toHaveBeenCalled();
+    expect(hook.start).toHaveBeenCalledTimes(1);
+    expect(lastBroadcast().pressToTalk.state).toBe("pending");
+  });
+
+  it("leaves a working binding alone when the application-menu entry changes", async () => {
+    session("linux", true);
+    await configure();
+    answer({ state: "bound", trigger: "F8" });
+    hook.stop.mockClear();
+    hook.start.mockClear();
+
+    await retryPressToTalk();
+
+    expect(hook.stop).not.toHaveBeenCalled();
+    expect(hook.start).not.toHaveBeenCalled();
+  });
 
   it("does not start a mouse binding on Wayland, which the portal cannot bind", async () => {
     session("linux", true);

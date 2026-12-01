@@ -95,7 +95,12 @@ type PressToTalkUnavailableReason =
   /** Wayland, where the portal binds keys only. */
   | "wayland_mouse_binding"
   /** Wayland, and the desktop bound nothing or withdrew the binding. */
-  | "wayland_not_bound";
+  | "wayland_not_bound"
+  /**
+   * Wayland, and the desktop would not take the app's ID: it knows an app by
+   * its desktop entry, which the application-menu setting installs.
+   */
+  | "wayland_needs_menu_entry";
 
 /**
  * Global Press to talk on its own, because being unavailable is not an
@@ -384,12 +389,19 @@ class DesktopShortcutManager {
     } else {
       this.releasePressToTalkIfHeld();
       if (state.state === "unavailable") {
+        if (state.reason === "unregistered")
+          writeLog(
+            "info",
+            `Press to talk: the desktop did not take the app's ID (${state.detail})`,
+          );
         this.portalAnswer = {
           state: "unavailable",
           reason:
             state.reason === "no_portal"
               ? "wayland_no_portal"
-              : "wayland_not_bound",
+              : state.reason === "unregistered"
+                ? "wayland_needs_menu_entry"
+                : "wayland_not_bound",
         };
       } else {
         this.portalAnswer = { state: "failed" };
@@ -459,6 +471,21 @@ class DesktopShortcutManager {
       writeLog("error", this.pressToTalkError);
     }
     return this.broadcastStatus();
+  }
+
+  /**
+   * Ask the desktop again when its last answer was a refusal or a failure,
+   * and leave a working binding alone. A Wayland desktop knows the app by its
+   * desktop entry, so the application-menu setting changing is a reason to.
+   */
+  async retryPressToTalk(): Promise<void> {
+    if (
+      this.portalAnswer?.state !== "unavailable" &&
+      this.portalAnswer?.state !== "failed"
+    )
+      return;
+    this.stopPressToTalkHook();
+    await this.refreshRegistrations();
   }
 
   getStatus(): DesktopShortcutsStatus {
@@ -761,6 +788,11 @@ class DesktopShortcutManager {
 }
 
 const manager = new DesktopShortcutManager();
+
+/** See `DesktopShortcutManager.retryPressToTalk`. */
+export function retryPressToTalk(): Promise<void> {
+  return manager.retryPressToTalk();
+}
 
 export function installShortcutsIpc(): void {
   if (shortcutsIpcInstalled) return;

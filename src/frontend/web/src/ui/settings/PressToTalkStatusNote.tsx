@@ -12,6 +12,10 @@ function unavailableText(
       return t("shortcuts.pressToTalkStatus.unavailable.wayland_mouse_binding");
     case "wayland_not_bound":
       return t("shortcuts.pressToTalkStatus.unavailable.wayland_not_bound");
+    case "wayland_needs_menu_entry":
+      return t(
+        "shortcuts.pressToTalkStatus.unavailable.wayland_needs_menu_entry",
+      );
     default:
       return t("shortcuts.pressToTalkStatus.unavailable.unsupported_system");
   }

@@ -69,6 +69,7 @@ const PRESS_TO_TALK_REASONS = [
   "wayland_no_portal",
   "wayland_mouse_binding",
   "wayland_not_bound",
+  "wayland_needs_menu_entry",
 ] as const;
 
 type PressToTalkStatus = {
