@@ -412,6 +412,10 @@ export function pythonEnvironment() {
   return {
     UV_CACHE_DIR: uvCacheDir(),
     UV_PYTHON_INSTALL_DIR: PYTHON_INSTALL_DIR,
+    // The stage pins its interpreter and keeps it in its own folder, so it
+    // allows that download even where uv's system configuration says manual,
+    // as Fedora's packaged uv does. It is uv's default everywhere else.
+    UV_PYTHON_DOWNLOADS: "automatic",
     UV_PROJECT_ENVIRONMENT: path.join(cacheRoot, "build-venv", hostTarget),
     PYTHONHASHSEED: "0",
     SOURCE_DATE_EPOCH: String(normalizedTime.getTime() / 1000),

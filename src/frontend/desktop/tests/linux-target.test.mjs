@@ -8,6 +8,7 @@ import {
   readJson,
   sourceRoot,
   uvCacheDir,
+  pythonEnvironment,
 } from "../scripts/runtime/common.mjs";
 import {
   sourceBuildUpdatePolicy,
@@ -55,6 +56,13 @@ describe("linux-x64 runtime target", () => {
     expect(() => nativeLockFile({ platform: "linux", arch: "arm64" })).toThrow(
       "No native component lock",
     );
+  });
+
+  it("fetches its pinned build interpreter even where uv's system configuration forbids downloads", () => {
+    // Fedora's packaged uv sets python-downloads = "manual" in /etc/uv/uv.toml,
+    // and the stage keeps its interpreters in a folder of its own, so it must
+    // allow that one download itself. The variable outranks the file.
+    expect(pythonEnvironment().UV_PYTHON_DOWNLOADS).toBe("automatic");
   });
 
   it("builds below a neutral root and caches under the XDG cache folder", () => {
