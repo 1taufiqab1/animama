@@ -192,6 +192,19 @@ export function compiledOnLinux(part, name) {
 }
 
 /**
+ * The system libraries PyInstaller copies into the frozen backend from the
+ * build machine, under their own names: the GCC runtime, which extension
+ * modules written in C++ need, and zlib. Libraries a wheel brings are renamed
+ * with a hash or sit in that wheel's folder, and the interpreter's own library
+ * is CPython's; those stay with the Python dependencies.
+ */
+export function isLinuxHostLibrary(name) {
+  return /^backend\/_internal\/(?:libstdc\+\+\.so\.6|libgcc_s\.so\.1|libz\.so\.1)$/u.test(
+    name,
+  );
+}
+
+/**
  * Read one ELF file's requirements with binutils' readelf. The C locale is
  * forced: readelf translates its headings, and a translated listing would
  * parse as "needs nothing".

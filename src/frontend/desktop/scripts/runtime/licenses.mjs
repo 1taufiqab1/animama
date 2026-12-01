@@ -24,6 +24,7 @@ import {
   sha256,
   writeJson,
 } from "./common.mjs";
+import { isLinuxHostLibrary } from "./linux-platform.mjs";
 import { PRIVATE_PACKS } from "./private-packs.mjs";
 import { PROCESS_GUARD } from "./process-guard.mjs";
 import { VC_RUNTIME_DLL } from "./windows-platform.mjs";
@@ -200,8 +201,26 @@ export function appImageToolsetRecord(version) {
     name: "AppImage launcher (type2-runtime) and the desktop libraries electron-builder bundles with it",
     version,
     license:
-      "type2-runtime (MIT), a static binary that includes libfuse, squashfuse and musl under their own terms; libXtst, libXss, libnotify, libappindicator3, libindicator3 and libgconf-2 under their own upstream terms (X11/MIT, LGPL and GPL families). The toolset archive carries no licence files.",
+      "type2-runtime (MIT), a static binary that by its own notice includes musl, libfuse, squashfuse, libzstd and zlib under their own terms; libXtst, libXss, libnotify, libappindicator3, libindicator3 and libgconf-2 under their own upstream terms (X11/MIT, LGPL and GPL families). The toolset archive carries no licence files.",
     source: `https://github.com/electron-userland/electron-builder-binaries/releases/tag/appimage%40${version}`,
+    review: "pending",
+  };
+}
+
+/**
+ * Linux only: the system libraries PyInstaller copies into the frozen backend
+ * from the machine that builds it (`isLinuxHostLibrary`). Their versions are
+ * that machine's, so the record names none; the file inventory binds each
+ * copy's bytes.
+ */
+export function linuxHostLibrariesRecord() {
+  return {
+    id: "linux-host-libraries",
+    name: "System libraries copied from the build machine into the frozen backend (libstdc++, libgcc_s, zlib)",
+    version: "as installed on the build machine",
+    license:
+      "libstdc++ and libgcc_s: GPL-3.0-or-later with the GCC Runtime Library Exception 3.1; zlib: Zlib. The copies carry no licence files.",
+    source: "https://gcc.gnu.org/ and https://zlib.net/",
     review: "pending",
   };
 }
@@ -260,7 +279,10 @@ export function writeLicenses(target, contentInventory) {
       review: "pending",
     });
   if (target.platform === "linux")
-    records.push(appImageToolsetRecord(appImageToolset()));
+    records.push(
+      appImageToolsetRecord(appImageToolset()),
+      linuxHostLibrariesRecord(),
+    );
   records.push({
     id: "electron",
     name: "Electron + Chromium",
@@ -321,6 +343,8 @@ export function writeLicenses(target, contentInventory) {
         refs = ["msvc-runtime"];
       // First-party, with the VC++ runtime linked in statically (/MT).
       else if (name === PROCESS_GUARD) refs = ["animama", "msvc-runtime"];
+      else if (target.platform === "linux" && isLinuxHostLibrary(name))
+        refs = ["linux-host-libraries"];
       else if (name.startsWith("backend/"))
         refs = ["animama", "python-runtime-dependencies"];
       else if (name.startsWith("postgres/"))

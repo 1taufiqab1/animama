@@ -10,6 +10,7 @@ import {
   glibcMinimum,
   inspectElf,
   isElf,
+  isLinuxHostLibrary,
   measureMinimumOs,
   regularFiles,
   requiredGlibc,
@@ -26,6 +27,7 @@ import {
 import {
   appImageToolset,
   appImageToolsetRecord,
+  linuxHostLibrariesRecord,
 } from "../scripts/runtime/licenses.mjs";
 import { LINUX_PROCESS_GUARD_PATH } from "../src/main-process/runtime/manifest.ts";
 
@@ -489,8 +491,48 @@ describe("Linux native lock and packaging", () => {
       "libfuse",
       "libnotify",
       "libappindicator",
+      // The rest of what the launcher's own notice says it is built from.
+      "squashfuse",
+      "musl",
+      "libzstd",
+      "zlib",
     ])
       expect(`${record.name} ${record.license}`).toContain(name);
+  });
+
+  it("records the system libraries PyInstaller copies from the build machine", () => {
+    // The frozen backend carries the builder's own copies of these three,
+    // beside the libraries wheels bring under hashed names.
+    for (const name of ["libstdc++.so.6", "libgcc_s.so.1", "libz.so.1"])
+      expect(isLinuxHostLibrary(`backend/_internal/${name}`)).toBe(true);
+    for (const name of [
+      // A wheel's own copy, renamed by auditwheel, is that wheel's.
+      "backend/_internal/libz-dd453c56.so.1.2.13",
+      "backend/_internal/pillow.libs/libz.so.1",
+      // The build interpreter's library is CPython's.
+      "backend/_internal/libpython3.12.so.1.0",
+      "backend/_internal/libstdc++.so.6.0.33",
+      // PostgreSQL's closure is audited against the lock instead.
+      "postgres/lib/libz.so.1",
+      "backend/libz.so.1",
+    ])
+      expect(isLinuxHostLibrary(name)).toBe(false);
+
+    const record = linuxHostLibrariesRecord();
+    expect(record).toMatchObject({
+      id: "linux-host-libraries",
+      review: "pending",
+    });
+    for (const text of [
+      "libstdc++",
+      "libgcc_s",
+      "GCC Runtime Library Exception",
+      "zlib",
+      "build machine",
+    ])
+      expect(`${record.name} ${record.license} ${record.version}`).toContain(
+        text,
+      );
   });
 
   it("compiles the guard fortified even where the compiler already defines it", () => {
