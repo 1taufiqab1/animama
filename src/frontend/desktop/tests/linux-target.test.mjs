@@ -63,6 +63,10 @@ describe("linux-x64 runtime target", () => {
     // and the stage keeps its interpreters in a folder of its own, so it must
     // allow that one download itself. The variable outranks the file.
     expect(pythonEnvironment().UV_PYTHON_DOWNLOADS).toBe("automatic");
+    // The same file prefers system interpreters, and uv falls back to one
+    // before downloading anyway: a system Python of the pinned version would
+    // be frozen in place of the downloaded build interpreter.
+    expect(pythonEnvironment().UV_PYTHON_PREFERENCE).toBe("only-managed");
   });
 
   it("builds below a neutral root and caches under the XDG cache folder", () => {

@@ -412,10 +412,13 @@ export function pythonEnvironment() {
   return {
     UV_CACHE_DIR: uvCacheDir(),
     UV_PYTHON_INSTALL_DIR: PYTHON_INSTALL_DIR,
-    // The stage pins its interpreter and keeps it in its own folder, so it
-    // allows that download even where uv's system configuration says manual,
-    // as Fedora's packaged uv does. It is uv's default everywhere else.
+    // The stage builds with its own pinned interpreter, kept in its own
+    // folder: it allows that download even where uv's system configuration
+    // says manual, as Fedora's packaged uv does, and never takes a system
+    // Python of the same version instead. Downloading is uv's default
+    // elsewhere; preferring only managed interpreters is not.
     UV_PYTHON_DOWNLOADS: "automatic",
+    UV_PYTHON_PREFERENCE: "only-managed",
     UV_PROJECT_ENVIRONMENT: path.join(cacheRoot, "build-venv", hostTarget),
     PYTHONHASHSEED: "0",
     SOURCE_DATE_EPOCH: String(normalizedTime.getTime() / 1000),
