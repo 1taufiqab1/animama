@@ -118,8 +118,8 @@ void StartTimeout(Portal *portal) {
 }
 
 // A call that returns without waiting for a person. `nullptr` is failure,
-// and `failure` then says why, unless the hook was stopped: a stop cancels the
-// call at once and has nothing to report.
+// and `failure` then says why. It is left empty only when the hook was
+// stopped: a stop cancels the call at once and has nothing to report.
 GVariant *Call(Portal *portal, const char *path, const char *interface,
                const char *method, GVariant *parameters,
                const GVariantType *reply, std::string *failure = nullptr) {
@@ -137,6 +137,9 @@ GVariant *Call(Portal *portal, const char *path, const char *interface,
       // The portal's own words, without GDBus's prefix naming the error.
       g_dbus_error_strip_remote_error(error);
       *failure = std::string(error->message).substr(0, kMaxErrorLength);
+      // An error without a message is still an error, not a stop.
+      if (failure->empty())
+        *failure = "The desktop portal refused the request.";
     }
   }
   g_error_free(error);
@@ -339,7 +342,9 @@ void OnConnectionClosed(GDBusConnection *, gboolean, GError *, gpointer data) {
   ClearTimeout(portal);
   portal->session.clear();
   portal->response_subscription = 0;
-  // The portal went with the bus; its loss needs no second report.
+  // The portal went with the bus. When the bus is cut off, this keeps its
+  // loss from being reported a second time; a bus shutting down in order
+  // announces the portal's departure first, and then both are reported.
   portal->portal_present = false;
   Fail(portal, "The connection to the desktop portal was lost.");
 }

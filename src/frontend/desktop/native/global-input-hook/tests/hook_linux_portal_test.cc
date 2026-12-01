@@ -11,6 +11,7 @@
 #include <filesystem>
 #include <iostream>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -111,7 +112,7 @@ struct FakePortal {
   // Answers with this in place of the session's object path.
   std::string session_handle;
   // Refuses the BindShortcuts call itself, with this D-Bus error message.
-  std::string bind_error;
+  std::optional<std::string> bind_error;
   guint32 bind_code = 0;
   // Whether a successful bind lists the shortcut it was asked for.
   bool lists_shortcut = true;
@@ -250,10 +251,10 @@ void OnCall(GDBusConnection *connection, const char *sender, const char *,
     g_variant_unref(properties);
     g_variant_unref(options);
     g_variant_unref(shortcuts);
-    if (!fake->bind_error.empty()) {
+    if (fake->bind_error) {
       g_dbus_method_invocation_return_dbus_error(
           invocation, "org.freedesktop.DBus.Error.AccessDenied",
-          fake->bind_error.c_str());
+          fake->bind_error->c_str());
       return;
     }
     g_dbus_method_invocation_return_value(
@@ -663,6 +664,17 @@ int main() {
     Settle(200);
     Require(!Saw("bound:F9"),
             "an answer to a rejected bind is ignored, saw " + Seen());
+    StopFake(&fake);
+  }
+
+  {
+    // A rejection that gives no reason is still a failure, not silence.
+    FakePortal fake;
+    fake.bind_error = "";
+    StartFake(&fake, address);
+    Start(Binding("Backquote", true));
+    Expect("failed:The desktop portal refused the request.",
+           "a bind rejected without a message");
     StopFake(&fake);
   }
 

@@ -241,8 +241,9 @@ Sources: the XDG Desktop Portal documentation for
 - [ ] Phase 8: Press to talk on Wayland through the desktop portal (#976).
       Authorized 2026-11-30; implemented from `45faddbdd`. Phase checks,
       the native build and the stage pass. Review #1 found three required
-      and eleven optional items, all dispositioned; its recheck is pending.
-      No real desktop portal has been exercised.
+      and eleven optional items, all dispositioned; recheck #2 passed with
+      two optional notes, one repaired; the recheck of that repair is
+      pending. No real desktop portal has been exercised.
 - [ ] A published Linux download. Owner decision of 2026-11-30; a separate
       change after this plan merges (Decision Log). Not part of this plan.
 - [ ] Phase 7: documentation and decision record. Not started; after G1.
@@ -356,6 +357,9 @@ Sources: the XDG Desktop Portal documentation for
 - 2026-11-30, owner. Phase 8 is authorized with its open points OP1–OP5 as
   proposed. The comment on #976 (OP4) is still shown to the owner before it
   is posted.
+- 2026-11-30, owner. The description a Wayland desktop shows when it asks
+  about the Press to talk binding stays English only (review finding
+  P8-F10).
 - 2026-11-30, owner. A Linux AppImage is to be offered as a download, which
   reverses D1 and, with it, P6: a published build needs the licence records
   completed and the owner's redistribution review (C2). Nothing is published
@@ -2396,6 +2400,68 @@ index tree `b6e678e55da6`):
 | `pnpm desktop:linux:build` | Pass in 3 min 30 s: `runtime audit: OK`; `runtime inventory: OK`; 185 ELF files; minimum `glibc-2.38`; the addon's needed libraries unchanged; AppImage 422 172 342 bytes |
 
 Repair budget: one of two rounds used.
+
+#### Code Review #2 Findings
+
+Targeted recheck of repair commit `d01aec3ea` against `235fdfcc9`, by the
+analysis reviewer, with its own experiments under the address and
+undefined-behaviour sanitizers. Result: pass, no blocking regression.
+
+- P8-F1 to P8-F10: resolved, with P8-F9's recorded exception for the
+  settings modal. An empty or missing shortcut list gives `not_bound` and a
+  later `ShortcutsChanged` binds; a portal that leaves while the key is held
+  gives the release and `not_bound` within a millisecond; 400 cycles in each
+  of four states, and 600 start and stop races, leave open descriptors at 8;
+  a stop takes at most a millisecond in all thirteen states measured,
+  including three hung calls and a frozen bus daemon, and the portal still
+  receives `Close` wherever a session existed.
+- The name watch did not misfire in 150 starts. Teardown ran no callback
+  against freed or closed state, also under a flood of signals.
+- `ShortcutsChanged` naming the shortcut while the person is still answering
+  reports `bound`; the reviewer judges that right, since the desktop named
+  the shortcut for that session. No wrong unbind was found.
+- Of 19 mutations of the repaired client, 17 fail the unmodified test; the
+  two that pass are near-neutral (a duplicate `not_bound`, and a session
+  string kept after the portal vanished).
+- Reran: the native tests (1060 and 171 assertions), the fake-portal test
+  20 of 20 in sequence and 34 of 34 concurrently, the two desktop test files
+  (27 tests), the note's web test, the desktop type check and `i18n:check`.
+- **P8-F11 (optional).** A D-Bus error reply with an empty message was
+  reported as nothing, because the repair made an empty failure text mean
+  "stopped". Settings would stay on "Waiting for your desktop". No known
+  portal sends one.
+- **P8-F12 (optional, no action).** A bus that shuts down in order announces
+  the portal's departure before closing, so both `not_bound` and `failed`
+  are reported, the hold released first. A comment said otherwise.
+
+Could not verify: any real portal; whether GDBus can queue a notice after
+the context has been drained (no descriptor leaked in about 2900 cycles).
+
+#### Code Review #2 Revisions
+
+- **P8-F11: accepted.** A failed call with no message reports "The desktop
+  portal refused the request."; an empty failure text still means a stop
+  and nothing else. A fake-portal case, seen failing first.
+- **P8-F12: accepted for the comment,** which now states both orders.
+- **Owner, 2026-11-30:** the shortcut's description in a desktop's dialog
+  stays English only (P8-F10).
+
+Repair check (WSL2 host, working directory `src/frontend`, staged work,
+index tree `3a0fd52cd2b7`; only `hook_linux_portal.cc` and its test changed
+since `d01aec3ea`):
+
+| Command | Result |
+| --- | --- |
+| `pnpm desktop:test:native-input` | Pass: 1060 and 176 assertions |
+| The fake-portal test alone | Pass 10 times of 10, and under the address and undefined-behaviour sanitizers |
+| `pnpm desktop:build` | Pass |
+| The built addon loaded in Node 24 | As before |
+| `pnpm desktop:linux:build` | Pass: `runtime audit: OK`; `runtime inventory: OK`; 185 ELF files; minimum `glibc-2.38`; AppImage 422 172 298 bytes |
+
+Not rerun: `pnpm desktop:test`, `pnpm check`, `pnpm prettier:check` and the
+web tests, since no file they cover changed.
+
+Repair budget: two of two rounds used.
 
 ## Final integration review
 
