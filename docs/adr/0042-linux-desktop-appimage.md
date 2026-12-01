@@ -6,8 +6,8 @@
 - Original decision date: 2026-11-24 (owner decisions D1–D13 on
   [issue #920](https://github.com/raymond-van/animama/issues/920), and PD1–PD10
   agreed with the plan); 2026-11-30 (Press to talk on Wayland,
-  [issue #976](https://github.com/raymond-van/animama/issues/976), and a
-  published download to follow)
+  [issue #976](https://github.com/raymond-van/animama/issues/976)); 2026-12-01
+  (Linux stays a build from source, with no published download)
 - Decision basis: owner decisions recorded in the
   [Linux packaging plan](../plans/linux-desktop-packaging/linux-desktop-packaging-execplan.md#decision-log)
 
@@ -51,10 +51,12 @@ describes a mechanism the macOS code does not have.
    unsupported-platform message. A Linux build has no update feed, and About
    says to pull the source and rebuild. Linux on arm64 and cross-builds are
    refused.
-2. **Delivery.** This change delivers the AppImage as a build from source. By
-   the owner's decision of 2026-11-30 a published download follows as a
-   separate change, which settles the release tables, the redistribution
-   review, the destination and the update wording.
+2. **Delivery.** Linux is delivered as a build from source only: no published
+   download, signing or update feed. A download was considered on 2026-11-30
+   and set aside on 2026-12-01: it would need a build on an older C library,
+   an answer for Ubuntu's AppArmor restriction, release tooling, a
+   redistribution review of the Linux inventory and acceptance on real
+   hardware, which the owner does not have.
 3. **Data root.** `$XDG_DATA_HOME/Animama`, or `~/.local/share/Animama` when
    that variable is unset or not absolute, holds all of the owner's data and
    Electron's own profile, outside the AppImage. A profile an earlier
@@ -101,9 +103,9 @@ describes a mechanism the macOS code does not have.
 - **Source build.** A build runs only on systems whose glibc is at least the
   builder's, so a source build is for the builder's own system or a newer one.
   Building on an older base to widen that range is not documented (D7, D10).
-  Present-day consequence: a published download carries the floor of the
-  machine it is built on, and its licence inventory must name what the build
-  copies from that machine, such as the C++ runtime PyInstaller bundles.
+  A download, if ever reconsidered, would carry the floor of the machine it is
+  built on, and its licence inventory must name what the build copies from
+  that machine, such as the C++ runtime PyInstaller bundles.
 - **Data root.** The XDG data folder is the place for a database and content,
   not the configuration folder Electron defaults to (D9). Moving it later would
   need a migration of existing data.

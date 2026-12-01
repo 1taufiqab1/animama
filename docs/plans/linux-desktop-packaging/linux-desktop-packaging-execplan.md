@@ -252,8 +252,8 @@ Sources: the XDG Desktop Portal documentation for
       and last repair round. No real desktop portal has been exercised: the
       reporter's Hyprland check is outstanding. The full pre-push suite has
       not been run.
-- [ ] A published Linux download. Owner decision of 2026-11-30; a separate
-      change after this plan merges (Decision Log). Not part of this plan.
+- A published Linux download: considered on 2026-11-30 and set aside on
+  2026-12-01; Linux stays a build from source (Decision Log).
 - [x] Phase 7: documentation and decision record. Written 2026-12-01 after
       G1, with G1's three prerequisite findings; ADR 0042. Light tier: the
       final integration review covers it.
@@ -369,6 +369,12 @@ Sources: the XDG Desktop Portal documentation for
 - 2026-11-30, owner. Phase 8 is authorized with its open points OP1–OP5 as
   proposed. The comment on #976 (OP4) is still shown to the owner before it
   is posted.
+- 2026-12-01, owner. Linux stays a build from source; no published download
+  is planned. This reverses the entry of 2026-11-30 below and restores D1 and
+  P6 as agreed. The reasons: a distributable AppImage would need a build on an
+  older C library, a decision on running under Ubuntu's AppArmor restriction,
+  release tooling, a redistribution review of the Linux inventory and
+  acceptance on real hardware, and the owner has no Linux machine.
 - 2026-12-01, owner. No issue for the backend test that fails on this host
   (`test_sigterm_stops_judging_and_kills_the_running_calls`); it is left as
   it is. Gate G5 (the macOS build again, and the Windows step) is left for
