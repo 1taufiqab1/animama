@@ -88,19 +88,21 @@ type DesktopShortcutEvent = {
 };
 
 /** Why global Press to talk cannot work here; the renderer words each one. */
+export const PRESS_TO_TALK_UNAVAILABLE_REASONS = [
+  "unsupported_system",
+  // Wayland, and no desktop portal that offers global shortcuts.
+  "wayland_no_portal",
+  // Wayland, where the portal binds keys only.
+  "wayland_mouse_binding",
+  // Wayland, and the desktop bound nothing or withdrew the binding.
+  "wayland_not_bound",
+  // Wayland, and the desktop would not take the app's ID: it knows an app by
+  // its desktop entry, which the application-menu setting installs.
+  "wayland_needs_menu_entry",
+] as const;
+
 type PressToTalkUnavailableReason =
-  | "unsupported_system"
-  /** Wayland, and no desktop portal that offers global shortcuts. */
-  | "wayland_no_portal"
-  /** Wayland, where the portal binds keys only. */
-  | "wayland_mouse_binding"
-  /** Wayland, and the desktop bound nothing or withdrew the binding. */
-  | "wayland_not_bound"
-  /**
-   * Wayland, and the desktop would not take the app's ID: it knows an app by
-   * its desktop entry, which the application-menu setting installs.
-   */
-  | "wayland_needs_menu_entry";
+  (typeof PRESS_TO_TALK_UNAVAILABLE_REASONS)[number];
 
 /**
  * Global Press to talk on its own, because being unavailable is not an

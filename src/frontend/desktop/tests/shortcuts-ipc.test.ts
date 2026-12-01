@@ -7,6 +7,7 @@ import {
   it,
   vi,
 } from "vitest";
+import { readFileSync } from "node:fs";
 import type { IpcMainInvokeEvent } from "electron";
 
 const { handlers, registered, openExternal } = vi.hoisted(() => ({
@@ -58,6 +59,7 @@ vi.mock("../src/main-process/shortcuts/global-input-hook.js", () => ({
 
 import {
   installShortcutsIpc,
+  PRESS_TO_TALK_UNAVAILABLE_REASONS,
   retryPressToTalk,
   MAC_INPUT_MONITORING_SETTINGS_URL,
   SHORTCUTS_CONFIGURE_CHANNEL,
@@ -431,5 +433,30 @@ describe("Input Monitoring settings", () => {
 
     await expect(handler(pip)).rejects.toThrow("PiP windows");
     expect(openExternal).not.toHaveBeenCalled();
+  });
+});
+
+describe("Press to talk status across the bridge", () => {
+  const read = (file: string) =>
+    readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
+
+  it("passes every unavailable reason through the preload", () => {
+    // The preload keeps its own copy: it cannot import main-process code.
+    const preload = read("src/main-process/shortcuts/shortcuts-preload.cts");
+    const list = /PRESS_TO_TALK_REASONS = \[([^\]]*)\]/u.exec(preload)?.[1];
+    const reasons = [...(list ?? "").matchAll(/"([a-z_]+)"/gu)].map(
+      (match) => match[1],
+    );
+    expect(reasons).toEqual([...PRESS_TO_TALK_UNAVAILABLE_REASONS]);
+  });
+
+  it("asks the desktop again whenever the application-menu entry changes", () => {
+    // The reporter on Hyprland had to restart before this was wired.
+    const main = read("src/main.ts");
+    const setter = /setMenuEntry: \(enabled\) => \{([\s\S]*?)\n {4}\},/u.exec(
+      main,
+    )?.[1];
+    expect(setter).toContain("linuxEntries.setMenuEntry(enabled)");
+    expect(setter).toContain("void retryPressToTalk()");
   });
 });

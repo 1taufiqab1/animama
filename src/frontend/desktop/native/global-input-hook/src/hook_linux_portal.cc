@@ -60,7 +60,6 @@ struct Portal {
   bool portal_present = false;
   // The portal knows the Registry and would not register this app's ID.
   bool registration_refused = false;
-  bool was_bound = false;
   guint timeout = 0;
   bool bound = false;
   bool down = false;
@@ -91,12 +90,13 @@ void Fail(Portal *portal, const std::string &message) {
   portal->report("failed", message);
 }
 
-// The request for a binding did not get through. A desktop that had just
-// refused the app's ID most likely wants that ID, which the person can supply
-// by installing the app's desktop entry: report that, with the message for
-// the log, in place of a failure.
+// The request for a binding did not get through; this runs only before the
+// desktop has answered a bind. A desktop that had just refused the app's ID
+// most likely wants that ID, which the person can supply by installing the
+// app's desktop entry: report that, with the message for the log, in place of
+// a failure.
 void FailRequest(Portal *portal, const std::string &message) {
-  if (!portal->registration_refused || portal->was_bound)
+  if (!portal->registration_refused)
     return Fail(portal, message);
   portal->bound = false;
   portal->report("unregistered", message);
@@ -241,7 +241,6 @@ void OnBound(Portal *portal, guint32 code, GVariant *results) {
   if (!found)
     return Unbind(portal, "not_bound");
   portal->bound = true;
-  portal->was_bound = true;
   portal->report("bound", description);
 }
 
@@ -264,7 +263,6 @@ void OnShortcutSignal(GDBusConnection *, const char *, const char *,
       if (found) {
         // Rebound, or bound for the first time after an empty answer.
         portal->bound = true;
-        portal->was_bound = true;
         portal->report("bound", description);
       } else if (portal->bound) {
         Unbind(portal, "not_bound");
