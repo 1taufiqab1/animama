@@ -3,8 +3,10 @@
 Source agreement: [#920](https://github.com/raymond-van/animama/issues/920), published
 2026-11-24T18:42:42Z and accepted by the owner that day;
 [linux-desktop-packaging-spec.md](linux-desktop-packaging-spec.md) is its snapshot.
-Authorized scope: Phases 1–6 (owner, 2026-11-24). Gates G1–G4 are the owner's
-on the reference system, and Phase 7 waits for G1.
+Authorized scope: Phases 1–6 (owner, 2026-11-24), Phase 8 (owner,
+2026-11-30) and Phase 7. Gates G1–G4 ran on 2026-12-01 in an Arch Linux VM in
+place of the reference machine, with the owner's window time reduced to a
+smoke check (Decision Log).
 
 ## Purpose and context
 
@@ -2969,25 +2971,91 @@ later, as the handoff says.
 
 ## Validation and acceptance
 
-| Criterion | Established by | Evidence |
+| Criterion | Established by | Status at the final candidate |
 | --- | --- | --- |
-| A1 | G1 | Build receipt from the reference system |
-| A2 | G2 step 1 | Recorded journey |
-| A3 | Phase 1 tests for the path rule; G2 step 2 | Tests; recorded checks |
-| A4 | Phase 2 tests for the guard logic; G2 step 3 | Tests; harness output |
-| A5 | Phase 3 tests for the transitions; G3 | Tests; recorded checks |
-| A6 | Phase 3 tests for the refusal; G2 step 4 | Tests; recorded check |
-| A7 | G2 step 5 | Recorded manual checks |
-| A8 | Feasibility notes and PD10; Phases 4 and 6; G4 | Decision; tests; recorded checks |
-| A9 | Phases 1 and 4 | Tests |
-| A10 | Phase 7 | Reviewed documents |
-| A11 | Every phase's `pnpm desktop:test` on macOS; G5 | Check records; pack and Windows-host receipts |
-| A12 | Phase 4 tests; G4 step 4 | Tests; recorded checks |
+| A1 | G1 | Established in the VM: fresh clone, measured `glibc-2.44`, `fuse3`, stage and audit reports summarised in the gate receipts |
+| A2 | G2 step 1 | Partly, by the owner's reduction: started and quit only in the VM; most of the journey was seen in the WSL2 rehearsal, which cannot mark it |
+| A3 | Phase 1 tests for the path rule; G2 step 2 | Established |
+| A4 | Phase 2 tests for the guard logic; G2 step 3 | Established |
+| A5 | Phase 3 tests for the transitions; G3 | Established for storage and its transitions; the consent page and the notes were seen by the owner only in the rehearsal |
+| A6 | Phase 3 tests for the refusal; G2 step 4 | Established; the AppArmor case (C4) is untested |
+| A7 | G2 step 5 | Not established: not run, by the owner's reduction |
+| A8 | Feasibility notes and PD10; Phases 4, 6 and 8; G4 | Partly: decisions and tests; on X11 the hook under injected input only; on Wayland a fake portal and one community check of an earlier build; click-through and Launch at login not run on the gate |
+| A9 | Phases 1 and 4 | Established |
+| A10 | Phase 7 | Established after the final integration review's repairs |
+| A11 | Every phase's `pnpm desktop:test`; G5 | Partly: the suites pass on macOS (to Phase 6) and Linux; G5 step 1 is due again after Phase 8, and step 2 (Windows) is open |
+| A12 | Phase 4 tests; G4 step 4 | Not established on the gate: unit tests only, by the owner's reduction |
 
 A criterion with a gate is open until that gate's receipt exists, whatever
 the tests say. Suites that need a staged macOS or Windows runtime are skipped
 where that runtime is absent; each check record gives the skipped count, and
 no Windows behavior is claimed from the macOS host.
+
+## Final integration review, 2026-12-01
+
+### Integration Review #2 Findings (whole plan)
+
+Reviewed source `d4fdcef1d` (tree `7aff15a70`), baseline `93aae4ba4`, with
+Phase 7 folded in (light tier) and a targeted high-risk review of the window
+class (`b12fbf017`, `ad499babf`). Reran, for the targeted item only:
+`pnpm exec vitest run tests/linux-platform.test.mjs
+tests/linux-desktop-entry.test.ts` (45 passed) and the desktop type check.
+
+- **FI2-F1 (required).** The window-class test's pattern backtracked
+  catastrophically when the value no longer matched: with the class
+  regressed, the test hung for minutes instead of failing.
+- **FI2-F2 (required).** The documents claimed more testing than the reduced
+  gates did: the not-exercised list missed the journey, fullscreen,
+  shortcuts and Press to talk inside the app; the sessions table read as
+  tested on X11; troubleshooting's Linux section implied its window advice was
+  tested.
+- **FI2-F3 (required).** Two Wayland statements did not say what was and
+  was not tested: the README, and the "confirmed on Hyprland" sentences,
+  which predate four later changes to the portal client.
+- **FI2-F4 (required).** The pull request body and this table were stale.
+- **FI2-F5 (optional).** The pinned class rests on package.json having
+  neither `desktopName` nor `productName`, which nothing enforced, and
+  electron-builder's warning was not explained.
+- **FI2-F6 (optional).** Integration Review #1's "second click on Continue"
+  note had no disposition: G3 pressed the buttons by script.
+- **FI2-F7 to FI2-F9 (optional).** Troubleshooting stated the C library
+  requirement as the builder's version rather than the recorded minimum;
+  the README's heap setting lacked `export`; this plan's header, the ADR's
+  date and one ADR path were stale.
+
+Confirmed: the startup order with Phase 8 (the hook starts only after ready,
+from shortcut registration or the menu-entry retry); every code claim in the
+documents and every symbol in ADR 0042; earlier deferrals resolved; the
+merge of `main`; privacy; ADR conventions. The targeted change is correct and
+touches no macOS or Windows path.
+
+Result: blocked on FI2-F1 to FI2-F4.
+
+### Integration Review #2 Revisions
+
+- **FI2-F1: accepted.** `[ \t].*` in place of `[ \t]+.*`; with the class
+  regressed the test now fails in 4 ms.
+- **FI2-F2: accepted.** platforms.md lists everything not exercised in the
+  VM; the sessions table is introduced as expected behaviour, with only the
+  X11 hook exercised; troubleshooting points to that list.
+- **FI2-F3: accepted.** The README says Wayland is untested apart from one
+  community check; the shortcut guide, the sessions table and ADR 0042 say the
+  check was of the client's first build and that later changes are tested
+  only against the fake portal and by source tests.
+- **FI2-F4: accepted.** This table records each criterion's status; the pull
+  request body is rewritten for the final candidate.
+- **FI2-F5: accepted.** A test requires package.json to have neither field;
+  platforms.md says the warning is expected.
+- **FI2-F6: accepted as a known limit.** A second click on Continue during
+  the first is rejected and the page shows a failed action until the next
+  status; it does not change the vault or the consent. No change.
+- **FI2-F7 to FI2-F9: accepted** as listed.
+- Later, outside this candidate: setting `desktopName` to
+  `com.animama.desktop` would align the window's app ID with the menu entry
+  and the portal registration; it changes behaviour on Wayland and is
+  raised for the owner.
+
+Repair budget: one of two rounds used.
 
 ## Idempotence and recovery
 

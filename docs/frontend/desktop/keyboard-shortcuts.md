@@ -368,8 +368,11 @@ the desktop holds the key.
 Testing: the portal client is tested against a fake portal on a private session
 bus (`pnpm desktop:test:native-input`). A community tester confirmed Press to
 talk on Hyprland 0.57.2 with `xdg-desktop-portal-hyprland` and the Lua form
-above, and found that Hyprland's portal refused the app until its
-application-menu entry was installed. KDE Plasma and GNOME are untested.
+above, on the first build of this client, and found that Hyprland's portal
+refused the app until its application-menu entry was installed. The later
+changes to the client, including the note that asks for the menu entry and
+the retry when it changes, are tested only against the fake portal and by
+source tests. KDE Plasma and GNOME are untested.
 
 ## Troubleshooting
 

@@ -178,12 +178,14 @@ deletes its files.
 
 ### Linux sessions
 
-What works depends on the session type. Wayland is untested except where a
-row says otherwise.
+What each session type is expected to do. On X11 only the Press to talk hook
+was exercised, with injected input; Wayland is untested except where a row
+says otherwise. [Linux AppImage](platforms.md#linux-appimage) lists what was
+tested.
 
 | Feature | X11 | Wayland |
 | --- | --- | --- |
-| Press to talk | A key, or mouse buttons 1 to 5, held in any application | Keys only, through the desktop's Global Shortcuts portal (KDE Plasma 5.27 or later, GNOME 48 or later, Hyprland); the desktop decides the key. A community tester confirmed it on Hyprland; KDE Plasma and GNOME are untested. See [Keyboard shortcuts](keyboard-shortcuts.md#linux) |
+| Press to talk | A key, or mouse buttons 1 to 5, held in any application | Keys only, through the desktop's Global Shortcuts portal (KDE Plasma 5.27 or later, GNOME 48 or later, Hyprland); the desktop decides the key. A community tester confirmed an earlier build on Hyprland; later changes, KDE Plasma and GNOME are untested. See [Keyboard shortcuts](keyboard-shortcuts.md#linux) |
 | Other global shortcuts | Electron's global shortcuts | Electron's global shortcuts through the same portal, where the desktop offers it |
 | PiP and Quick Chat click-through | On | Off: transparent areas take clicks |
 | PiP transparency | With a compositor, such as picom on i3; opaque without one | Depends on the compositor |

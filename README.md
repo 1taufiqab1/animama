@@ -132,8 +132,8 @@ shows your words as you speak.
 <summary><h3>Desktop</h3></summary>
 
 Build the desktop app yourself. The build is unsigned, for your own computer.
-It needs 16 GB of memory; with less, set
-`NODE_OPTIONS=--max-old-space-size=4096` in the shell before building.
+It needs 16 GB of memory; with less, run
+`export NODE_OPTIONS=--max-old-space-size=4096` in the shell before building.
 [Desktop builds](docs/frontend/desktop/platforms.md) has the details.
 
 <details>
@@ -208,7 +208,9 @@ The app is written to
 `src/frontend/desktop/release/Animama-<version>-x86_64.AppImage`. It runs on the
 system that built it, or on one with a newer C library.
 [Linux AppImage](docs/frontend/desktop/platforms.md#linux-appimage) lists the
-Debian and Ubuntu packages, what has been tested and what works on Wayland.
+Debian and Ubuntu packages, what has been tested, and what to expect on
+Wayland, which is untested apart from one community check of Press to talk on
+Hyprland.
 
 </details>
 

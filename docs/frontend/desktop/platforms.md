@@ -207,13 +207,15 @@ and mouse button remains a manual check.
 Linux x64 is built from source, for the machine that builds it or one with a
 newer C library; there is no download, signing or update feed. Tested on Arch
 Linux in a virtual machine, with i3 on X11 and GNOME Keyring: the build, the
-secret store and its absence, the sandbox refusal, process ownership, data
-upgrades and the X11 Press to talk hook. How i3 places PiP and Quick Chat,
-click-through, Launch at login and the application-menu entry were not
-exercised there.
-A community tester has run it on CachyOS with Hyprland. Other distributions and
-Wayland sessions are best effort; [Linux sessions](installation.md#linux-sessions)
-says what works where and what was tested.
+secret store and its absence, the sandbox refusal, process ownership and data
+upgrades, and the X11 Press to talk hook with injected input outside the app.
+There the app was only started and quit: chat, speech, the Avatar,
+fullscreen, PiP and Quick Chat (and how i3 places them), click-through,
+global shortcuts, Press to talk inside the app, Launch at login and the
+application-menu entry were not exercised. A community tester has run an
+earlier build on CachyOS with Hyprland. Other distributions and Wayland
+sessions are best effort; [Linux sessions](installation.md#linux-sessions) says
+what each session is expected to do.
 
 Prerequisites on Arch Linux:
 
@@ -247,7 +249,10 @@ pnpm desktop:linux
 `pnpm desktop:linux:build` runs the stage, the audit and `desktop:linux` in
 order, stopping at any failure. Staging refuses Linux on arm64 and any
 cross-build; see [Native Linux build](runtime-staging.md#native-linux-build).
-`desktop:linux` packages only a current staged and audited runtime. It writes
+`desktop:linux` packages only a current staged and audited runtime.
+electron-builder warns on every Linux package that `desktopName` is unset;
+that is expected: the window class is the package name, which both desktop
+entries name. It writes
 `desktop/release/Animama-<version>-x86_64.AppImage` and
 `desktop/release/development-package-report.json`, checks the packaged runtime
 against the audited inventory, file modes included (hence the umask), and

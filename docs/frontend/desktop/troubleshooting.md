@@ -29,7 +29,7 @@ backend log before deciding on a repair.
 | `gateway_port_in_use`                                                                               | Close the known application using the saved port, then Retry. Do not change `runtime/state.json` merely to get another origin.                                                |
 | `administrator_launch_unsupported`                                                                  | Windows only. Quit and open Animama normally, not with Run as administrator; PostgreSQL refuses an elevated token. Data is unchanged.                                        |
 | `previous_runtime_running`, `owned_services_stop_failed`                                            | Quit the previous Animama instance. On Windows and Linux, a crashed launch's services stop within 15 seconds, so wait briefly and Retry; a recorded process ID that the system has since given to another program is recognized and ignored. Restart the computer if necessary. Never kill processes by name or use a stale PID file as authority. |
-| `unsupported_runtime_platform`                                                                      | This build does not run on this system: it needs macOS 15 or later on Apple silicon, Windows 10 version 1903 or later on x64, or Linux x64 with a C library at least as new as the build machine's. On Linux, build again on this system ([older systems](#a-build-from-a-newer-system)). Data is unchanged. |
+| `unsupported_runtime_platform`                                                                      | This build does not run on this system: it needs macOS 15 or later on Apple silicon, Windows 10 version 1903 or later on x64, or Linux x64 with at least the C library version the build recorded as its minimum ([A build from a newer system](#a-build-from-a-newer-system)). On Linux, build again on this system ([older systems](#a-build-from-a-newer-system)). Data is unchanged. |
 | `unprotected_storage_consent_required`                                                              | Linux only: not an error but a question, shown when no secret store is running. See [Secret store](#secret-store). |
 | `data_path_too_long`                                                                                | Windows only. `%LOCALAPPDATA%\Animama` is longer than 70 characters (a profile folder name over about 39 characters), leaving too little room under Windows' 260-character path limit, which PostgreSQL and Python still use. Use a Windows account with a shorter profile folder. Data is unchanged. |
 | `runtime_manifest_invalid`, `runtime_file_invalid`                                                  | Reinstall a complete compatible Animama build, preserving data. Never edit hashes or signature checks.                                                                        |
@@ -158,8 +158,10 @@ has not advanced beyond it; ask for help when uncertain.
 ## Linux
 
 A Linux AppImage was tested on Arch Linux in a virtual machine, with i3 on X11
-and GNOME Keyring. Other distributions and Wayland
-sessions are untested unless a section says otherwise.
+and GNOME Keyring, for what [Linux AppImage](platforms.md#linux-appimage)
+lists; the window, autostart and transparency advice below was not exercised
+there. Other distributions and Wayland sessions are untested unless a section
+says otherwise.
 
 ### Secret store
 

@@ -1,7 +1,7 @@
 # 0042: The Linux desktop app is a self-contained AppImage
 
 - Status: accepted (owner, 2026-11-24; amended by the owner on 2026-11-30)
-- Recorded: 2026-11-30
+- Recorded: 2026-12-01
 - Retrospective: no
 - Original decision date: 2026-11-24 (owner decisions D1–D13 on
   [issue #920](https://github.com/raymond-van/animama/issues/920), and PD1–PD10
@@ -138,8 +138,8 @@ describes a mechanism the macOS code does not have.
   another key than the one recorded. The portal knows an unsandboxed app by an
   ID that must match an installed desktop entry, so a desktop may refuse the
   app until its application-menu entry is installed. The portal client was
-  tested against a fake portal; a community tester confirmed it on Hyprland,
-  and KDE Plasma and GNOME are untested. Wayland is not a claimed session
+  tested against a fake portal; a community tester confirmed its first build
+  on Hyprland, and its later changes, KDE Plasma and GNOME are untested. Wayland is not a claimed session
   (D11).
 
 ## Evidence
@@ -152,7 +152,7 @@ describes a mechanism the macOS code does not have.
   `executableArgs: []`.
 - `src/frontend/desktop/src/main-process/runtime/paths.ts`: `desktopDataRoot`.
 - `src/frontend/desktop/native/process-guard/process_guard_linux.c` and
-  `src/main-process/runtime/processes.ts` (`guardedPlatform`, `linuxImages`).
+  `src/frontend/desktop/src/main-process/runtime/processes.ts` (`guardedPlatform`, `linuxImages`).
 - `src/frontend/desktop/src/main-process/runtime/vault.ts`:
   `linuxPasswordStore`, `currentProtection` and `linuxVaultGate`.
 - `src/frontend/desktop/src/main-process/security/sandbox-guard.ts`: the
