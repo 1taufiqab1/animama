@@ -2305,6 +2305,15 @@ Ubuntu 24.04 from the home folder and from `~/Applications`, both sandboxed.
 LT-F3 and LT-F4: reworded as proposed. The optional notes are applied. Repair
 budget: one of two rounds used.
 
+Recheck: pass, no new finding. The reviewer reran the test and its mutation
+and showed with uv that the search is now managed installations only, while a
+managed 3.12.13 in the stage's folder is still found. A fresh Fedora 45 build
+at `a7388e22b`, with an empty build root, downloaded CPython 3.12.13 into the
+stage's folder despite Fedora's uv settings, then staged, audited and packaged
+(minimum `glibc-2.44`); `pnpm desktop:test` 48 files passed, 2 skipped; 820
+passed, 17 skipped. A host restage of the same change was stopped when the
+machine ran short of memory and was not repeated.
+
 ### Phase 7: documentation and decision record
 
 Done 2026-12-01: README (Linux steps, the keys sentence), `AGENTS.md`,
