@@ -49,7 +49,9 @@ after the restarted child passes readiness.
 
 ## Roots, secrets and private bytes
 
-All paths below are relative to `~/Library/Application Support/Animama`:
+All paths below are relative to the desktop data root:
+`~/Library/Application Support/Animama` on macOS, `%LOCALAPPDATA%\Animama` on
+Windows, `$XDG_DATA_HOME/Animama` (default `~/.local/share/Animama`) on Linux.
 
 | Path                     | Responsibility                                                                                 |
 | ------------------------ | ---------------------------------------------------------------------------------------------- |
@@ -78,7 +80,11 @@ use the same Keychain item or DPAPI key as the synchronous calls that Electron
 vaults open unchanged. When decryption reports that a key was rotated, main rewrites the
 vault with the current key. A Keychain that is locked or refused reports
 `secure_storage_unavailable` and leaves the vault untouched; Electron keeps
-that answer until the app restarts.
+that answer until the app restarts. On Linux a vault under a secret store
+starts `v11`; without a store, and only after the owner consents on the
+startup page, the vault is written under Electron's built-in key (`v10`) and
+protected by file permissions alone
+([credentials on Linux](../../frontend/desktop/overview.md#credentials-on-linux)).
 
 The vault also holds a generated 32-byte key for the backend's
 [ChatGPT plan session](development.md#chatgpt-plan-session), created on first
@@ -89,7 +95,10 @@ flows back to main. Main passes the key only to FastAPI, as
 status, a provider key or part of another child's environment. If the vault
 cannot create the key, main logs `chatgpt_plan_store_key_unavailable` and
 FastAPI starts without it: ChatGPT sign-in then reports
-`secure_storage_unavailable`, and no session file is read or written.
+`secure_storage_unavailable`, and no session file is read or written. On Linux
+an encryptor that fails altogether stops startup at
+`secure_storage_unavailable` before the vault opens, so there this applies only
+when the vault opened and the later write of the key fails.
 
 The control token and renderer capability are generated in main memory for
 each app launch; they are not persisted in the vault. The principal persists in

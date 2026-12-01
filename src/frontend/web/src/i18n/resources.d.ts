@@ -4935,6 +4935,7 @@ export default interface Resources {
         "remoteOrigin": "Sign in from a browser on the computer running Animama: OpenAI can only send you back to that computer.",
         "secureStorage": "Secure storage isn't available, so Animama can't keep a ChatGPT sign-in. Restart Animama and try again."
       },
+      "unprotected": "This computer has no secret store, so your ChatGPT sign-in is saved without system protection: any program running under your account can read it. To protect it, start a secret store such as GNOME Keyring, KeePassXC or KWallet and reopen Animama.",
       "waiting": "Finish signing in in your browser. This page continues by itself."
     },
     "chips": {
@@ -5065,7 +5066,8 @@ export default interface Resources {
       },
       "title": "API keys",
       "unavailable": "Protected settings are unavailable. Open runtime recovery and try again.",
-      "undoRemoveNamed": "Undo removing {{name}} key"
+      "undoRemoveNamed": "Undo removing {{name}} key",
+      "unprotected": "This computer has no secret store, so keys are saved without system protection: any program running under your account can read them. To protect them, start a secret store such as GNOME Keyring, KeePassXC or KWallet and reopen Animama."
     },
     "defaults": {
       "current": "Currently {{model}}.",
@@ -6453,6 +6455,7 @@ export default interface Resources {
         "desktopOs": "Desktop ({{os}})",
         "web": "Web browser"
       },
+      "sourceBuild": "This build is updated by pulling the source and rebuilding.",
       "version": "Version"
     },
     "actions": {
@@ -6766,12 +6769,20 @@ export default interface Resources {
     },
     "launchAtLogin": {
       "blocked": {
+        "linux": "The AppImage has moved since this was turned on, so Animama will not open at login. Turn the setting off and on again.",
         "macos": "Animama will not open at login until you allow it in System Settings → General → Login Items & Extensions.",
         "windows": "Animama will not open at login until you turn it on in Settings → Apps → Startup."
       },
       "description": "Open Animama automatically when you log in to your computer.",
       "label": "Launch at login",
       "updateFailed": "Could not change Launch at login."
+    },
+    "menuEntry": {
+      "description": "Add Animama to your desktop's application menu. The entry starts this AppImage file.",
+      "label": "Show in application menu",
+      "repoint": "Point it at this file",
+      "stale": "The AppImage has moved since the entry was added, so the entry no longer works.",
+      "updateFailed": "Could not change the application menu entry."
     },
     "modal": {
       "close": "Close App Settings",
@@ -6865,6 +6876,18 @@ export default interface Resources {
       "pressKeys": "Press keys",
       "pressKeysOrMouse": "Press keys or mouse",
       "pressToTalkDescription": "Temporarily unmute Voice Mode while held.",
+      "pressToTalkStatus": {
+        "bound": "Your desktop holds the Press to talk key. Set or change it in your desktop's shortcut settings.",
+        "boundTo": "Your desktop holds the Press to talk key and describes it as: {{trigger}}. To change it, use your desktop's shortcut settings.",
+        "pending": "Waiting for your desktop to confirm the Press to talk key.",
+        "unavailable": {
+          "unsupported_system": "Global Press to talk is not available on this system.",
+          "wayland_mouse_binding": "On Wayland, global Press to talk works with a keyboard key only. Choose a key instead of a mouse button.",
+          "wayland_needs_menu_entry": "Your desktop did not accept the Press to talk shortcut from Animama. A Wayland desktop knows an app by its application-menu entry: turn on “Show in application menu” in App Settings. If it is already on, record the shortcut again.",
+          "wayland_no_portal": "Global Press to talk is not available on this desktop. On Wayland it needs a desktop that offers the Global Shortcuts portal, such as KDE Plasma, GNOME 48 or later, or Hyprland.",
+          "wayland_not_bound": "Your desktop did not bind a key for Press to talk. Record the shortcut again to ask it once more."
+        }
+      },
       "record": "Record {{label}} shortcut",
       "updateFailed": "Failed to update shortcut."
     },
