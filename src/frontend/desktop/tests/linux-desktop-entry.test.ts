@@ -278,6 +278,12 @@ describe("Linux autostart and application-menu entries", () => {
     // The icon is named by its path, so no icon theme or size folder matters.
     expect(text).toContain(`\nIcon=${current.icon}\n`);
     expect(text).not.toContain("--no-sandbox");
+    // X11 windows carry the package name as their class; a launcher links a
+    // running window to the entry only when this matches it.
+    const packageName = JSON.parse(
+      readFileSync(new URL("../package.json", import.meta.url), "utf8"),
+    ).name;
+    expect(text).toContain(`\nStartupWMClass=${packageName}\n`);
     expect(readFileSync(current.icon, "utf8")).toBe("png-bytes");
     expect(current.entries.setMenuEntry(false)).toMatchObject({
       enabled: false,

@@ -233,7 +233,9 @@ export class LinuxDesktopEntries {
           name: "Animama",
           exec: appImage,
           icon: this.iconFile,
-          extra: { Categories: "Utility;", StartupWMClass: "Animama" },
+          // X11 windows take the package name as their class; a launcher
+          // links a running window to this entry only when they match.
+          extra: { Categories: "Utility;", StartupWMClass: "animama-desktop" },
         }),
       );
     } else {
