@@ -217,7 +217,7 @@ followed in virtual machines of Ubuntu 24.04 with GNOME on Wayland, where the
 app started sandboxed under the AppArmor profile in
 [The sandbox on Linux](troubleshooting.md#the-sandbox-on-linux) and protected
 its keys with GNOME Keyring, and of Fedora 45, where it started on a bare X
-server without a secret store. A community tester has run an earlier build on
+server without a secret store; nothing else was exercised on either. A community tester has run an earlier build on
 CachyOS with Hyprland. Other distributions and Wayland sessions are best effort;
 [Linux sessions](installation.md#linux-sessions) says what each session is
 expected to do.
@@ -230,10 +230,11 @@ git lfs install
 ```
 
 On Ubuntu or Debian, which package neither Node 24 nor uv, take Node from nvm
-(pnpm comes with it through Corepack) and uv from its installer:
+(pnpm comes with it through Corepack) and uv from its installer. These steps
+were run on Ubuntu 24.04; Debian follows the same steps but has not been run.
 
 ```sh
-sudo apt install build-essential git git-lfs pkg-config python3 libx11-dev libxi-dev libglib2.0-dev fuse3 libnss3
+sudo apt install build-essential curl git git-lfs pkg-config python3 libx11-dev libxi-dev libglib2.0-dev fuse3 libnss3
 curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
 # Open a new shell so that nvm is on the PATH, then:
 nvm install 24

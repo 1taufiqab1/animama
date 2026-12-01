@@ -193,14 +193,14 @@ AppImage launcher turned it off: it runs `unshare -Ur true` and adds
 namespaces are blocked, as AppArmor blocks them by default on Ubuntu 23.10 and
 later. `unshare -Ur true` exiting with 0 means they are allowed. To run Animama
 on such a system, give the AppImage an AppArmor profile that allows user
-namespaces, as Ubuntu itself does for Chrome and other Electron apps:
+namespaces, in the form Ubuntu uses for Chrome and several Electron apps:
 
 ```sh
 sudo tee /etc/apparmor.d/animama >/dev/null <<'PROFILE'
 abi <abi/4.0>,
 include <tunables/global>
 
-profile animama /home/*/**/Animama*.AppImage flags=(unconfined) {
+profile animama /home/**/Animama*.AppImage flags=(unconfined) {
   userns,
 
   include if exists <local/animama>
@@ -210,11 +210,16 @@ sudo apparmor_parser -r /etc/apparmor.d/animama
 ```
 
 The profile matches an AppImage whose name starts with `Animama` anywhere in a
-home folder; change the path if you keep it elsewhere. It takes effect at once
-and is loaded again at every boot. On Ubuntu 24.04 the AppImage then starts with
-its sandbox on. Lifting the restriction for every program instead, with
-`sudo sysctl kernel.apparmor_restrict_unprivileged_userns=0`, also works but
-weakens the whole system. Starting Animama with `--no-sandbox` or
+home folder, including directly in it; change the path if you keep it
+elsewhere. It takes effect at once and is loaded again at every boot. On
+Ubuntu 24.04 the AppImage then starts with its sandbox on; starting it is the
+check, since `unshare -Ur true` run from a shell still fails. The profile is a
+trade-off: unlike Chrome's, whose path ordinary users cannot write, it exempts
+any program saved under such a name in a home folder, so a program running as
+any local user can use it to escape the restriction. Lifting the restriction
+for every program with
+`sudo sysctl kernel.apparmor_restrict_unprivileged_userns=0` gives up the same
+protection for everything. Starting Animama with `--no-sandbox` or
 `ELECTRON_DISABLE_SANDBOX=1` is refused the same way.
 
 ### The AppImage does not start
@@ -265,7 +270,7 @@ Stage logs are in `desktop/.desktop-runtime/<target>/`, one per step.
 | --- | --- |
 | `git lfs pull` prints "Skipping object checkout, Git LFS is not installed for this repository", or the stage fails on a content image with "cannot identify image file" | The LFS files are still pointers. Run `git lfs install && git lfs pull` at the repository root, then stage again. |
 | The stage stops at `web-check`, and `web-check.log` shows "JavaScript heap out of memory" | Node's default heap is too small on a machine with less than 16 GB of memory. Run `export NODE_OPTIONS=--max-old-space-size=4096` (PowerShell: `$env:NODE_OPTIONS="--max-old-space-size=4096"`), then stage again. |
-| Linux: the audit fails with "error while loading shared libraries: libnspr4.so" | Electron needs NSS: install `nss` on Arch or `libnss3` on Debian and Ubuntu. It also needs the usual desktop libraries, such as GTK 3 and ALSA. |
+| Linux: the audit fails with "error while loading shared libraries: libnspr4.so" | Electron needs NSS: install `nss` on Arch or Fedora, or `libnss3` on Debian and Ubuntu. It also needs the usual desktop libraries, such as GTK 3 and ALSA. |
 | Linux: a stage that used to work fails on its Python interpreter | systemd deletes files in `/var/tmp` unused for about 30 days. Delete `/var/tmp/animama-build`, which holds only the downloaded interpreter, and stage again. |
 | Linux: "/var/tmp/animama-build must be a directory owned by this user and not writable by others" | Another account created the folder, or others can write to it. Have its owner delete it, then stage again. |
 | Linux: the audit or `desktop:linux` stops with "Non-normalized file mode" | The build ran with a umask other than 022. Run `umask 022`, then stage, audit and package again. |

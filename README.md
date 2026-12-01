@@ -209,8 +209,8 @@ The app is written to
 system that built it, or on one with a newer C library.
 [Linux AppImage](docs/frontend/desktop/platforms.md#linux-appimage) has the
 prerequisites for Ubuntu, Debian and Fedora, what has been tested, and what to
-expect on Wayland, which is untested apart from one community check of Press to
-talk on Hyprland. On Ubuntu 23.10 and later, add the
+expect on Wayland, where the app has only been started (Ubuntu 24.04) and Press
+to talk was checked once on Hyprland by a community tester. On Ubuntu 23.10 and later, add the
 [AppArmor profile](docs/frontend/desktop/troubleshooting.md#the-sandbox-on-linux)
 before the first start, or the app refuses to run without its sandbox.
 

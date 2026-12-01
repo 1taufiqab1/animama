@@ -2244,16 +2244,20 @@ clone of the branch with `NODE_OPTIONS=--max-old-space-size=4096`.
   namespaces): the apt packages in the docs, Node 24.23 through nvm with
   Corepack, uv 0.13.10 from its installer. At `a6a1b3722`: stage, audit and
   package pass in 6.6 minutes, minimum `glibc-2.38`; `pnpm desktop:test` had
-  one feature-pack test time out at 5 s while two VMs were building, and it
-  passed 3 of 3 alone. Run in the GNOME session: as a first user would
+  one test time out at 5 s while two VMs were building ("pins pack URLs under
+  the selected R2 release folder and rejects unsafe bases", in
+  `tests/feature-packs.test.ts`), and its file passed 3 of 3 alone. Seen once
+  under abnormal load, so not treated as flaky. Run in the GNOME session: as a first user would
   start it, the launcher added `--no-sandbox` and the app refused with its
   message, starting no service. With a six-line AppArmor profile for
-  `/home/*/**/Animama*.AppImage` (`flags=(unconfined)`, `userns`), in the
-  style of Ubuntu's own Chrome profile, it reached ready with both renderers
-  in their own namespaces under a seccomp filter, and the vault was `v11`
-  under GNOME Keyring. The profile is in the troubleshooting guide.
+  `/home/**/Animama*.AppImage` (`flags=(unconfined)`, `userns`), in the form
+  of Ubuntu's own Chrome profile, it reached ready with both renderers in their
+  own namespaces under a seccomp filter, from `~/Applications` and directly in
+  the home folder, and the vault was `v11` under GNOME Keyring; a copy under
+  another name was still refused. The profile is in the troubleshooting guide.
 - **Fedora 45** (kernel 7.2, glibc 2.44, no desktop): `nodejs24` (the default
-  `nodejs` is 22), `pnpm` 10.33.0, `uv`, the `-devel` packages and `nss`.
+  `nodejs` is 22; `node` then reports 24.22.3), `pnpm` 10.33.0, `uv` 0.13.10,
+  the `-devel` packages and `nss`.
   Two stops before it passed: Fedora's packaged uv sets `python-downloads =
   "manual"` in `/etc/uv/uv.toml`, so the stage could not fetch its pinned
   interpreter (fixed in `4975fff1f`: the stage sets `UV_PYTHON_DOWNLOADS`
@@ -2265,7 +2269,41 @@ clone of the branch with `NODE_OPTIONS=--max-old-space-size=4096`.
   consent page appeared without a secret store, Continue reached ready with a
   `v10` vault, both renderers sandboxed, quit with exit 0 and nothing left.
 
-Neither run exercised the journey, windows or shortcuts.
+Neither run exercised the journey, windows or shortcuts; D11 stands.
+
+#### Code Review Findings (late changes)
+
+Reviewed source `c088484b8` against `fd74846da` (`4975fff1f` and
+`c088484b8`), high risk for the code. Reran `tests/linux-target.test.mjs` (9
+passed), the desktop type check, and a mutation (removing the setting fails
+the test). Result: blocked.
+
+- **LT-F1 (required).** The same Fedora configuration also sets
+  `python-preference = "system"`, and uv falls back to a system interpreter
+  before downloading in any case: with a system Python 3.12.13 on the path,
+  the stage would freeze it in place of the downloaded build interpreter, and
+  the licence inventory would misname it. Shown with uv and a copy of the
+  Fedora settings.
+- **LT-F2 (required).** `/home/*/**/Animama*.AppImage` needs a folder between
+  the home folder and the file, so an AppImage directly in `~` did not match,
+  as `apparmor_parser` showed.
+- **LT-F3 (required).** The profile exempts any program saved under that name
+  in a home folder, which the text did not say while calling the sysctl the
+  weaker choice.
+- **LT-F4 (required).** "Tested" for Ubuntu and Fedora overclaimed builds that
+  were only started, and contradicted D11 and the README.
+- Optional: Debian presented without a run; `curl` missing from the apt line;
+  Fedora missing from the NSS row; "Chrome and other Electron apps"; that
+  `unshare` from a shell still fails under the profile; the timed-out test
+  unnamed; the Fedora Node version unrecorded.
+
+#### Code Review Revisions (late changes)
+
+All accepted. LT-F1: the stage also sets `UV_PYTHON_PREFERENCE=only-managed`,
+test first. LT-F2: the pattern is `/home/**/Animama*.AppImage`; rechecked on
+Ubuntu 24.04 from the home folder and from `~/Applications`, both sandboxed.
+LT-F3 and LT-F4: reworded as proposed. The optional notes are applied. Repair
+budget: one of two rounds used.
 
 ### Phase 7: documentation and decision record
 
