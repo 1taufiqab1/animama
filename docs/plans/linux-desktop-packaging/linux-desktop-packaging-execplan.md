@@ -237,13 +237,16 @@ Sources: the XDG Desktop Portal documentation for
 - [ ] Gate G5, macOS and Windows unchanged. Added by the integration review
       (FI-F1) and taken up by the owner on 2026-11-24. Step 1, the macOS
       build, passed at `6a77da29f` and again after each merge of `main`,
-      last at `2a905656c`. Step 2 waits for the Windows host.
-- [ ] Phase 8: Press to talk on Wayland through the desktop portal (#976).
-      Authorized 2026-11-30; implemented from `45faddbdd`. Phase checks,
-      the native build and the stage pass. Review #1 found three required
-      and eleven optional items, all dispositioned; recheck #2 passed with
-      two optional notes, one repaired; the recheck of that repair is
-      pending. No real desktop portal has been exercised.
+      last at `2a905656c`. Phase 8 changed shared shell code after that run,
+      so step 1 is due again. Step 2 waits for the Windows host.
+- [x] Phase 8: Press to talk on Wayland through the desktop portal (#976).
+      Authorized 2026-11-30; implemented from `45faddbdd` on the WSL2 host.
+      Phase checks, the native build and the stage pass. Review #1 found
+      three required and eleven optional items, all dispositioned; recheck
+      #2 passed with two optional notes; recheck #3 passed after the second
+      and last repair round. No real desktop portal has been exercised: the
+      reporter's Hyprland check is outstanding. The full pre-push suite has
+      not been run.
 - [ ] A published Linux download. Owner decision of 2026-11-30; a separate
       change after this plan merges (Decision Log). Not part of this plan.
 - [ ] Phase 7: documentation and decision record. Not started; after G1.
@@ -2462,6 +2465,44 @@ Not rerun: `pnpm desktop:test`, `pnpm check`, `pnpm prettier:check` and the
 web tests, since no file they cover changed.
 
 Repair budget: two of two rounds used.
+
+#### Code Review #3 Findings
+
+Final targeted recheck of commit `df5ff535c` against `d01aec3ea`, whose
+source diff is `hook_linux_portal.cc` and its test. Result: pass, no new
+finding.
+
+- P8-F11 resolved for both calls: a `CreateSession` or `BindShortcuts`
+  error with an empty message reports "The desktop portal refused the
+  request."; errors that carry text are unchanged. A stop during a hung
+  `Register`, `CreateSession` or `BindShortcuts` call still reports nothing
+  and takes at most a millisecond; a call that never returns still reports
+  "did not answer". The new case fails with the fix removed, and reporting
+  on a cancelled call fails an existing case.
+- P8-F12 resolved as dispositioned: the comment states both orders.
+- No regression in 26 of the reviewer's earlier experiments under the
+  sanitizers; 400 cycles and 600 races leave descriptors at 8.
+- Reran: the native tests (1060 and 176 assertions), the fake-portal test 12
+  of 12 in sequence and 16 of 16 concurrently, and three clean runs under
+  the address, undefined-behaviour and leak sanitizers.
+
+Could not verify: any real desktop portal, as in both earlier rounds.
+
+#### Code Review #3 Revisions
+
+None needed.
+
+Phase 8 is complete on the checks and review above. Outstanding, and not
+establishable on any machine in this plan:
+
+- The check on a real desktop portal by #976's reporter (Hyprland): whether
+  the shortcut registers and under which application ID, press and release,
+  and what Settings shows. KDE and GNOME remain untested.
+- Gate G5 step 1 is due again: this phase changed shell code that macOS
+  shares (`shortcuts-ipc.ts`, the hook wrapper, the settings note). The
+  macOS run of the changed matcher test is part of it.
+- The settings modal's wiring of the note has no test; the owner saw the
+  note in the running app on WSL2.
 
 ## Final integration review
 
