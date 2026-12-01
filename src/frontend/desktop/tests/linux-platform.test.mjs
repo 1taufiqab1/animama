@@ -482,6 +482,14 @@ describe("Linux native lock and packaging", () => {
   });
 
   it("names the window class X11 gives the app in the AppImage's own entry", () => {
+    // Electron takes the window class (and Wayland app ID) from package.json's
+    // desktopName, else from its name; productName would change it too. The
+    // entries pin the name, so neither may appear without updating them.
+    const manifest = readJson(
+      path.join(path.dirname(sourceRoot), "package.json"),
+    );
+    expect(manifest).not.toHaveProperty("desktopName");
+    expect(manifest).not.toHaveProperty("productName");
     // electron-builder would write the product name, which no window has.
     const config = readFileSync(
       path.join(path.dirname(sourceRoot), "electron-builder.yml"),
@@ -492,7 +500,7 @@ describe("Linux native lock and packaging", () => {
     ).name;
     expect(config).toMatch(
       new RegExp(
-        `^linux:\\n(?:[ \\t]+.*\\n|\\n)*?[ \\t]+StartupWMClass: ${packageName}$`,
+        `^linux:\\n(?:[ \\t].*\\n|\\n)*?[ \\t]+StartupWMClass: ${packageName}$`,
         "mu",
       ),
     );
