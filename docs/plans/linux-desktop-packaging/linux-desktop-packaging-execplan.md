@@ -257,9 +257,11 @@ Sources: the XDG Desktop Portal documentation for
 - [x] Phase 7: documentation and decision record. Written 2026-12-01 after
       G1, with G1's three prerequisite findings; ADR 0042. Light tier: the
       final integration review covers it.
-- [ ] Final integration review and the single full pre-push run. The review
-      of Phases 1–6 is recorded below: no code finding, one plan amendment
-      (gate G5). The folded Phase 7 and the pre-push run remain.
+- [x] Final integration review and the single full pre-push run, on
+      2026-12-01. Integration Review #2 (whole plan, Phase 7 folded) found
+      four required items, all repaired; recheck #3 passed. The pre-push run
+      passed except one backend test that also fails on `main` on this host
+      (see "Pre-push run").
 
 ## Surprises & Discoveries
 
@@ -2153,7 +2155,10 @@ launcher toolset is `1.0.3`. PyInstaller copied the builder's
 `linux-host-libraries` record; the hook addon needs `libX11`, `libXi`, the
 three GLib libraries, `libstdc++`, `libm`, `libgcc_s` and `libc`. With
 `fuse2` removed, the AppImage mounted through `fusermount3` and reached
-ready, so `fuse3` alone is enough.
+ready, so `fuse3` alone is enough. The packages installed for the build were
+`base-devel git git-lfs nodejs-lts-krypton pnpm uv python glib2 libx11 libxi
+fuse3 nss`, the README's list; the session added Xorg, i3, GNOME Keyring,
+`dex`, `xdotool` and fonts.
 
 G1 again at `ad499babf` (after the window-class fix below), with
 `pnpm desktop:linux:build`: pass; `runtime audit: OK`, `runtime inventory: OK`, minimum `glibc-2.44`, AppImage 422 560 503 bytes, its entry `StartupWMClass=animama-desktop`.
@@ -3042,8 +3047,8 @@ Result: blocked on FI2-F1 to FI2-F4.
   community check; the shortcut guide, the sessions table and ADR 0042 say the
   check was of the client's first build and that later changes are tested
   only against the fake portal and by source tests.
-- **FI2-F4: accepted.** This table records each criterion's status; the pull
-  request body is rewritten for the final candidate.
+- **FI2-F4: accepted.** The acceptance table records each criterion's
+  status, and the pull request body was rewritten after the recheck below.
 - **FI2-F5: accepted.** A test requires package.json to have neither field;
   platforms.md says the warning is expected.
 - **FI2-F6: accepted as a known limit.** A second click on Continue during
@@ -3056,6 +3061,48 @@ Result: blocked on FI2-F1 to FI2-F4.
   raised for the owner.
 
 Repair budget: one of two rounds used.
+
+### Integration Review #3 Findings
+
+Targeted recheck of `56499adb3` and `fd74846da` against `d4fdcef1d`. Result:
+pass. FI2-F1 to FI2-F8 resolved: in an export, the window-class test passes
+(24 tests), and four mutations (the class changed, the line removed,
+`desktopName` or `productName` added) each fail it in about a second. FI2-F9
+partly: the G1 receipt did not give the package list behind the README's
+`pacman` line. FI2-F10 (optional): a sentence order in platforms.md, "There
+the app was only started" understated the VM checks, this plan's Progress
+entry, and a test reading package.json twice; and the C library row linked
+twice to the same section.
+
+### Integration Review #3 Revisions
+
+All applied as wording or a one-line test change, verified by rerunning the
+test and the link check: the receipt now names the package list; the
+platforms paragraph and sentence are fixed; Progress is updated; the test
+reads package.json once; the duplicate link is gone.
+
+### Pre-push run
+
+On `d4fdcef1d` (tree `7aff15a70`), WSL2 host, each through
+`scripts/heavy-slot.py`; the repairs after it touch one test file and
+documents, so only the desktop suite and its format check were rerun.
+
+| Command | Result |
+| --- | --- |
+| `make check-test` (repository root) | Typed-content audit, `ruff format --check`, `ruff check` and `mypy` pass; pytest: 6659 passed, 29 skipped, 1 failed |
+| `pnpm verify` (`src/frontend`) | Pass: web tests 745 files passed, 1 skipped; 7129 tests passed, 2 skipped; lint, types and build pass |
+| `pnpm web:test:browser` | Pass: 143 of 143 |
+| `pnpm prettier:check` | Pass |
+| `pnpm desktop:test` at `fd74846da` | Pass: 48 files passed, 2 skipped; 819 tests passed, 17 skipped |
+
+The failure: `tests/test_model_benchmark_judge.py::test_sigterm_stops_judging_and_kills_the_running_calls`
+(`assert all(_stopped(...))`). It failed 12 of 12 times idle and 8 of 8 under
+load in this worktree, whose backend and tests equal `origin/main`, and 3 of
+3 on the primary checkout at `1abeb548d`. Not flaky and not this change's;
+its check probably treats a killed stub that has not yet been reaped as still
+running on this host. Raised for the owner. The first `make check-test`
+attempt stopped at `mypy` because the worktree's environment was synced
+without the project's extras; synced as the Makefile does, it passed.
 
 ## Idempotence and recovery
 

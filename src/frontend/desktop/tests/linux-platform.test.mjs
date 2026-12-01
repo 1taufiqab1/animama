@@ -495,9 +495,7 @@ describe("Linux native lock and packaging", () => {
       path.join(path.dirname(sourceRoot), "electron-builder.yml"),
       "utf8",
     );
-    const packageName = readJson(
-      path.join(path.dirname(sourceRoot), "package.json"),
-    ).name;
+    const packageName = manifest.name;
     expect(config).toMatch(
       new RegExp(
         `^linux:\\n(?:[ \\t].*\\n|\\n)*?[ \\t]+StartupWMClass: ${packageName}$`,
