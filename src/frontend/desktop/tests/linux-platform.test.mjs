@@ -12,6 +12,7 @@ import {
   isElf,
   isLinuxHostLibrary,
   measureMinimumOs,
+  unrecognizedHostLibraries,
   regularFiles,
   requiredGlibc,
 } from "../scripts/runtime/linux-platform.mjs";
@@ -517,6 +518,27 @@ describe("Linux native lock and packaging", () => {
       "backend/libz.so.1",
     ])
       expect(isLinuxHostLibrary(name)).toBe(false);
+
+    // A host library this list does not know would fall silently into the
+    // Python group; the stage names it instead.
+    expect(
+      unrecognizedHostLibraries([
+        "backend/_internal/libstdc++.so.6",
+        "backend/_internal/libz.so.1",
+        "backend/_internal/libpython3.12.so.1.0",
+        "backend/_internal/libz-dd453c56.so.1.2.13",
+        "backend/_internal/libgfortran-83c28eba-468e71e5.so.5.0.0",
+        "backend/_internal/libscipy_openblas64_-f48b354e.so",
+        "backend/_internal/pillow.libs/libXau.so.6",
+        "backend/_internal/numpy/core/_multiarray.cpython-312-x86_64-linux-gnu.so",
+        "backend/_internal/base_library.zip",
+        "backend/_internal/libX11.so.6",
+        "backend/_internal/libexpat.so.1.9.1",
+      ]),
+    ).toEqual([
+      "backend/_internal/libX11.so.6",
+      "backend/_internal/libexpat.so.1.9.1",
+    ]);
 
     const record = linuxHostLibrariesRecord();
     expect(record).toMatchObject({

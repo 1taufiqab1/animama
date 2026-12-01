@@ -205,6 +205,26 @@ export function isLinuxHostLibrary(name) {
 }
 
 /**
+ * Libraries in the frozen backend's top folder that look copied from the
+ * build machine (no wheel's hash in the name, not CPython's own) and that
+ * `isLinuxHostLibrary` does not know. A stage refuses to assign them a licence
+ * group by default: a new one needs a decision, not a silent guess.
+ */
+export function unrecognizedHostLibraries(names) {
+  return names.filter((name) => {
+    const file = /^backend\/_internal\/(lib[^/]*\.so(?:\.[0-9.]+)?)$/u.exec(
+      name,
+    )?.[1];
+    return (
+      file !== undefined &&
+      !/-[0-9a-f]{8}/u.test(file) &&
+      !file.startsWith("libpython") &&
+      !isLinuxHostLibrary(name)
+    );
+  });
+}
+
+/**
  * Read one ELF file's requirements with binutils' readelf. The C locale is
  * forced: readelf translates its headings, and a translated listing would
  * parse as "needs nothing".

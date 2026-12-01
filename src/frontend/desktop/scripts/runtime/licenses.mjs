@@ -24,7 +24,10 @@ import {
   sha256,
   writeJson,
 } from "./common.mjs";
-import { isLinuxHostLibrary } from "./linux-platform.mjs";
+import {
+  isLinuxHostLibrary,
+  unrecognizedHostLibraries,
+} from "./linux-platform.mjs";
 import { PRIVATE_PACKS } from "./private-packs.mjs";
 import { PROCESS_GUARD } from "./process-guard.mjs";
 import { VC_RUNTIME_DLL } from "./windows-platform.mjs";
@@ -327,6 +330,13 @@ export function writeLicenses(target, contentInventory) {
         source: rule.provenance,
         review: rule.redistribution_review,
       });
+  }
+  if (target.platform === "linux") {
+    const unknown = unrecognizedHostLibraries(filesIn(target.runtime));
+    if (unknown.length > 0)
+      throw new Error(
+        `The frozen backend carries libraries copied from this machine that no licence record names: ${unknown.join(", ")}. Add them to isLinuxHostLibrary and the linux-host-libraries record, or find which dependency brought them.`,
+      );
   }
   const stagedPack = (name) =>
     PRIVATE_PACKS.find((pack) => name.startsWith(`${pack.stagedRelative}/`));
