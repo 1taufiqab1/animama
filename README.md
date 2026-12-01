@@ -192,15 +192,50 @@ Windows 10 22H2 and on Windows 11.
 <details>
 <summary><h4>Linux</h4></summary>
 
-Requires Linux x64. On Arch Linux, install the prerequisites and turn on Git
-LFS once:
+Requires Linux x64. Install the prerequisites for your distribution once:
+
+<details>
+<summary>Arch Linux and Arch-based (EndeavourOS, CachyOS)</summary>
 
 ```bash
 sudo pacman -S --needed base-devel git git-lfs nodejs-lts-krypton pnpm uv python glib2 libx11 libxi fuse3 nss
 git lfs install
 ```
 
-Then, in a shell whose umask is 022 (the usual default):
+</details>
+
+<details>
+<summary>Ubuntu and Debian</summary>
+
+Node 24 comes from nvm (with pnpm through Corepack) and uv from its installer:
+
+```bash
+sudo apt install build-essential curl git git-lfs pkg-config python3 libx11-dev libxi-dev libglib2.0-dev fuse3 libnss3
+curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
+# Open a new shell so that nvm is on the PATH, then:
+nvm install 24
+corepack enable
+curl -LsSf https://astral.sh/uv/install.sh | sh
+git lfs install
+```
+
+On Ubuntu 23.10 and later, also add the
+[AppArmor profile](docs/frontend/desktop/troubleshooting.md#the-sandbox-on-linux)
+before the first start, or the app refuses to run without its sandbox.
+
+</details>
+
+<details>
+<summary>Fedora</summary>
+
+```bash
+sudo dnf install gcc gcc-c++ make git git-lfs nodejs24 pnpm uv python3 pkgconf-pkg-config glib2-devel libX11-devel libXi-devel fuse3 nss bzip2
+git lfs install
+```
+
+</details>
+
+Then build, in a shell whose umask is 022 (the usual default):
 
 ```bash
 git clone https://github.com/raymond-van/animama.git
@@ -209,20 +244,15 @@ git lfs pull
 python3 scripts/models/browser_speech.py acquire
 cd src/frontend
 pnpm install --frozen-lockfile
-pnpm desktop:runtime:stage -- --platform linux --arch x64
-pnpm desktop:runtime:audit -- --platform linux --arch x64
-pnpm desktop:linux
+pnpm desktop:linux:build
 ```
 
 The app is written to
-`src/frontend/desktop/release/Animama-<version>-x86_64.AppImage`. It runs on the
-system that built it, or on one with a newer C library.
-[Linux AppImage](docs/frontend/desktop/platforms.md#linux-appimage) has the
-prerequisites for Ubuntu, Debian and Fedora, what has been tested, and what to
-expect on Wayland, where the app has only been started (Ubuntu 24.04) and Press
-to talk was checked once on Hyprland by a community tester. On Ubuntu 23.10 and later, add the
-[AppArmor profile](docs/frontend/desktop/troubleshooting.md#the-sandbox-on-linux)
-before the first start, or the app refuses to run without its sandbox.
+`src/frontend/desktop/release/Animama-<version>-x86_64.AppImage`.
+[Linux AppImage](docs/frontend/desktop/platforms.md#linux-appimage) has more on
+the build, and what to expect on Wayland, where the app has only been started
+(Ubuntu 24.04) and Press to talk was checked once on Hyprland by a community
+tester.
 
 </details>
 
