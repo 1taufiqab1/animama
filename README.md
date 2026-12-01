@@ -79,13 +79,13 @@ On Windows, SmartScreen may say "Windows protected your PC" because Animama is
 new. Select **More info**, check that the publisher is Raymond Van, then select
 **Run anyway**.
 
-**Linux:** build the AppImage from source. See [Linux](#self-host) under
+**Linux:** build the AppImage from source. See [Linux](#linux) under
 Self-host → Desktop for the steps:
 
-- [Arch Linux and Arch-based (EndeavourOS, CachyOS)](#linux-arch)
-- [Ubuntu and Debian](#linux-ubuntu-debian); on Ubuntu 23.10 and later, also add
+- [Arch Linux and Arch-based (EndeavourOS, CachyOS)](#linux)
+- [Ubuntu and Debian](#linux); on Ubuntu 23.10 and later, also add
   the [AppArmor profile](docs/frontend/desktop/troubleshooting.md#the-sandbox-on-linux)
-- [Fedora](#linux-fedora)
+- [Fedora](#linux)
 
 ## AI Models
 
@@ -193,7 +193,7 @@ Windows 10 22H2 and on Windows 11.
 1. Install the prerequisites for your distro:
 
 <details>
-<summary><a id="linux-arch"></a>Arch Linux and Arch-based (EndeavourOS, CachyOS)</summary>
+<summary>Arch Linux and Arch-based (EndeavourOS, CachyOS)</summary>
 
 ```bash
 sudo pacman -S --needed base-devel git git-lfs nodejs-lts-krypton pnpm uv python glib2 libx11 libxi fuse3 nss
@@ -203,7 +203,7 @@ git lfs install
 </details>
 
 <details>
-<summary><a id="linux-ubuntu-debian"></a>Ubuntu and Debian</summary>
+<summary>Ubuntu and Debian</summary>
 
 Node 24 comes from nvm (with pnpm through Corepack) and uv from its installer:
 
@@ -224,7 +224,7 @@ before the first start, or the app refuses to run without its sandbox.
 </details>
 
 <details>
-<summary><a id="linux-fedora"></a>Fedora</summary>
+<summary>Fedora</summary>
 
 ```bash
 sudo dnf install gcc gcc-c++ make git git-lfs nodejs24 pnpm uv python3 pkgconf-pkg-config glib2-devel libX11-devel libXi-devel fuse3 nss bzip2
