@@ -233,7 +233,10 @@ Sources: the XDG Desktop Portal documentation for
   the reference system, and no gate is marked by it): the stage, the audit
   and the AppImage package passed on their first Linux x64 run, and the app
   started and ran. See "Rehearsal on WSL2" after the gates.
-- [ ] Gates G1–G4 on the reference system. Owner and hardware.
+- [x] Gates G1–G4, run on 2026-12-01 in an Arch Linux VM in place of the
+      reference machine, with the owner's window time reduced to a smoke
+      check (Decision Log). Passed as scoped; G2 step 1's journey, G2 step 5
+      and G4 steps 2–4 were not run. See "Gate receipts: Arch Linux VM".
 - [ ] Gate G5, macOS and Windows unchanged. Added by the integration review
       (FI-F1) and taken up by the owner on 2026-11-24. Step 1, the macOS
       build, passed at `6a77da29f` and again after each merge of `main`,
@@ -249,7 +252,9 @@ Sources: the XDG Desktop Portal documentation for
       not been run.
 - [ ] A published Linux download. Owner decision of 2026-11-30; a separate
       change after this plan merges (Decision Log). Not part of this plan.
-- [ ] Phase 7: documentation and decision record. Not started; after G1.
+- [x] Phase 7: documentation and decision record. Written 2026-12-01 after
+      G1, with G1's three prerequisite findings; ADR 0042. Light tier: the
+      final integration review covers it.
 - [ ] Final integration review and the single full pre-push run. The review
       of Phases 1–6 is recorded below: no code finding, one plan amendment
       (gate G5). The folded Phase 7 and the pre-push run remain.
@@ -360,6 +365,25 @@ Sources: the XDG Desktop Portal documentation for
 - 2026-11-30, owner. Phase 8 is authorized with its open points OP1–OP5 as
   proposed. The comment on #976 (OP4) is still shown to the owner before it
   is posted.
+- 2026-12-01, owner. There is no EndeavourOS or other Linux machine to run
+  the gates on. Gates G1–G4 run in a virtual machine instead: the official
+  Arch Linux cloud image under QEMU with KVM inside WSL2, its screen shown
+  through WSLg, with i3 on X11 and GNOME Keyring unlocked at login.
+  EndeavourOS is Arch with its own repository and installer, so the
+  toolchain, C library and kernel are Arch's. This replaces D3's reference
+  machine for the gates; the differences that remain (a virtual GPU, `startx`
+  in place of a display manager, the keyring unlocked by the session rather
+  than by PAM) are recorded with each gate.
+- 2026-12-01, owner. The branch merges `origin/main` (#977 and #939) before
+  the gates, so the gates, the integration review and the pre-push run name
+  one commit that contains it.
+- 2026-12-01, owner. The community receipt on the pull request, from #976's
+  reporter (CachyOS, Hyprland on Wayland, GNOME Keyring), is supporting
+  evidence beside the VM gates; it marks no gate by itself.
+- 2026-12-01, owner. Licence records for the libraries PyInstaller copies
+  from the build machine, and the launcher's full contents, are added now
+  rather than at the redistribution review. No issue for a renderer without
+  WebGL.
 - 2026-11-30, owner. The description a Wayland desktop shows when it asks
   about the Press to talk binding stays English only (review finding
   P8-F10).
@@ -2075,7 +2099,133 @@ EndeavourOS, including its own measured minimum, which will differ from
 graphics; G2's data and upgrade checks and the termination harness; all of
 G3; all of G4.
 
+### Gate receipts: Arch Linux VM, 2026-12-01
+
+Gates G1–G4 as the owner decided on 2026-12-01: in a virtual machine
+standing in for the reference machine (Decision Log), with the owner's time
+at the window reduced to a smoke check; everything else scripted. Not the
+owner's EndeavourOS machine.
+
+VM: the official Arch Linux cloud image (build 20261115) under QEMU 8.2 with
+KVM inside the WSL2 host, 8 cores, 12 GB of memory, a 90 GB disk, a
+`virtio-vga-gl` display shown through WSLg. Arch Linux, kernel
+`7.3.4-arch1-2` running (7.3.6 installed during setup, not rebooted), glibc
+2.44, gcc 16.2.1, binutils 2.47, Node 24.22.3 (`nodejs-lts-krypton`), pnpm
+12.24.0 switching itself to the pinned 10.33.0, uv 0.13.10, Python 3.14.10,
+Git LFS 3.8.1, GLib 2.90.2, libX11 1.8.14, libXi 1.8.4, FUSE 3.18.3 (and
+2.9.9, removed for one check), NSS 3.134. Session: autologin on the console,
+`startx` into i3 4.25.1 on X11 with `XDG_SESSION_TYPE=x11` and
+`XDG_CURRENT_DESKTOP=i3` exported as a display manager would, GNOME Keyring
+51.1 started and unlocked by the session's `.xinitrc`, and i3's default
+configuration, which runs `dex --autostart`. Differences from the reference
+that remain: a virtual GPU, `startx` in place of a display manager, the
+keyring unlocked by the session rather than by PAM.
+
+**G1, build (A1).** Fresh clone of the branch at `67d1f39e9`, umask 022,
+the commands of step 2, then `pnpm desktop:test` and
+`pnpm desktop:test:native-input`. Three attempts stopped on prerequisites
+before the fourth passed, each now in the documented steps:
+
+1. `git lfs pull` skipped the checkout ("Git LFS is not installed for this
+   repository": Arch's `git-lfs` does not run `git lfs install`), so the
+   stage failed later on a pointer file ("cannot identify image file").
+2. The stage's `web-check` (`tsc -b` on the web app) ran out of JavaScript
+   heap at about 2 GB: Node sizes its heap from memory, and the VM has 12 GB.
+   Fixed for the gate with `NODE_OPTIONS=--max-old-space-size=4096`, which is
+   documented for any machine under 16 GB.
+3. The audit could not run the staged Electron: `libnspr4.so` missing on a
+   minimal install. `nss` joins the prerequisites.
+
+| Step | Result |
+| --- | --- |
+| Stage | Pass in 3 min 6 s: manifest 4359 files, none missing or unexpected |
+| Audit | `runtime audit: OK`; 185 ELF files; minimum `glibc-2.44`, set by PostgreSQL's `postgres` alone |
+| `pnpm desktop:linux` | `Animama-0.1.7-x86_64.AppImage`, 422 560 467 bytes; `runtime inventory: OK` |
+| `pnpm desktop:test` | 48 files passed, 2 skipped; 818 tests passed, 17 skipped |
+| `pnpm desktop:test:native-input` | 1060 matcher assertions; 197 fake-portal assertions |
+
+`native-build.json`: `gcc (GCC) 16.2.1 20260810`, `glibc 2.44`. The
+launcher toolset is `1.0.3`. PyInstaller copied the builder's
+`libstdc++.so.6` and `libgcc_s.so.1` (Arch `libstdc++` and `libgcc`
+16.2.1) and `libz.so.1` (`zlib` 1.4), assigned to the
+`linux-host-libraries` record; the hook addon needs `libX11`, `libXi`, the
+three GLib libraries, `libstdc++`, `libm`, `libgcc_s` and `libc`. With
+`fuse2` removed, the AppImage mounted through `fusermount3` and reached
+ready, so `fuse3` alone is enough.
+
+G1 again at `ad499babf` (after the window-class fix below), with
+`pnpm desktop:linux:build`: pass; `runtime audit: OK`, `runtime inventory: OK`, minimum `glibc-2.44`, AppImage 422 560 503 bytes, its entry `StartupWMClass=animama-desktop`.
+
+**G2 (A2, A3, A4, A6, A7).**
+
+- Step 1, the journey: reduced to the owner's smoke check. On a fresh
+  profile with the keyring running, the AppImage started in the i3 session
+  without a consent page and reached ready; the log shows no WebGL
+  blocklist; it quit in 1.9 s. The owner did not report the first-run steps.
+- Step 2 (A3): data in `~/.local/share/Animama`. The AppImage deleted and a
+  copy started from another path under another name: ready on the same
+  origin, the vault and state files unchanged. A second build from the same
+  commit plus a throwaway no-op revision `gate_noop_20261201` (never
+  committed) opened the data and reached ready on the same origin; the
+  first build then refused that data with `migration_failed`, naming the
+  unknown revision, started no service and kept the pre-migration snapshot.
+- Step 3 (A4): `pnpm desktop:test:termination` passes with the keyring
+  running: Electron force-killed at all seven stages and at ready twice,
+  ready again on the same origin; two normal quits stopped the server in
+  786 and 766 ms. P2-F5: killed and started again at once, twice, both ready
+  on the same origin without `previous_runtime_running`; nothing left after
+  quit.
+- Step 4 (A6): with `--no-sandbox`, and with `ELECTRON_DISABLE_SANDBOX=1`,
+  the log shows `chromium_sandbox_disabled_refused`, the message box
+  appears, no service starts and the exit is 1. Renderers run in their own
+  user and PID namespaces with a seccomp filter.
+- Step 5 (A7), PiP, workspaces, transparency, Quick Chat and one-shot
+  shortcuts on i3: not run, by the owner's reduction.
+
+**G3, credentials (A5).** Steps 2 and 3 with the keyring kept down by masking
+its user units and overriding its D-Bus activation file.
+
+- Step 1: `ANIMAMA_VAULT_HARNESS_EXPECT=system pnpm desktop:test:vault`:
+  store `gnome_libsecret`, new ciphertext and vault file `system`, OK.
+- Step 2: the consent state before any vault or database; Quit (exit 0) left
+  neither and the next start asked again; Continue reached ready with a
+  `v10` vault of mode 600 and was not asked again; with the keyring back, the
+  next launch rewrote the vault as `v11` on the same origin.
+- Step 3: that protected vault with the keyring down stopped at
+  `secure_storage_unavailable`, the vault unchanged and no service started.
+- The consent page's buttons were pressed with `xdotool` (Tab order:
+  Continue, then Quit); the owner did not see them.
+
+**G4, features (A8, A12).**
+
+- Step 1: the X11 hook built into the AppImage, loaded in Node in the i3
+  session and driven with `xdotool` (XTEST): a key tap, a key held with
+  Ctrl, and the mouse's back button each gave one down and one up; another
+  key gave nothing. A real keyboard and Voice Mode were not used.
+- Steps 2–4, click-through, Launch at login and the application-menu entry
+  in a launcher: not run, by the owner's reduction.
+- Found at G4: X11 gives the app's windows the class `animama-desktop` (the
+  package name; only the Windows build renames it), while both the AppImage's
+  entry and the app's menu entry said `StartupWMClass=Animama`, so a
+  launcher could not link a running window to its entry, and electron-builder
+  warned of it. Fixed in `b12fbf017` and `ad499babf`, tests first.
+
+The community receipt from #976's reporter on the pull request (CachyOS,
+Hyprland on Wayland, GNOME Keyring, at `5a9215b41`) passed stage, audit,
+package, the vault and termination harnesses and the sandbox refusal there;
+it is supporting evidence only (Decision Log).
+
 ### Phase 7: documentation and decision record
+
+Done 2026-12-01: README (Linux steps, the keys sentence), `AGENTS.md`,
+`src/frontend/AGENTS.md`, `src/frontend/desktop/README.md`, the desktop
+documents (platforms, runtime staging, installation, overview,
+troubleshooting, PiP, Quick Chat, keyboard shortcuts),
+`docs/backend/operations/desktop-runtime.md` (the ChatGPT key line), and
+ADR 0042. The fresh-profile wording in the shell locales stays: it is right
+when `XDG_DATA_HOME` is unset. The XDG rule repeated in `xdgFolder` and
+`desktopDataRoot` stays in code. Checks: relative links and anchors in the
+touched files resolve; `check_source.py` passes.
 
 Review tier: light. Documentation and agent guides; the final integration
 review covers it.
@@ -2503,6 +2653,67 @@ establishable on any machine in this plan:
   macOS run of the changed matcher test is part of it.
 - The settings modal's wiring of the note has no test; the owner saw the
   note in the running app on WSL2.
+
+### After the gates' first evidence: two follow-up changes
+
+Both come after their phases' review bounds, from new evidence, and were
+reviewed as their own scope at the high-risk tier.
+
+- **The reporter's real portal check (#976).** On Hyprland 0.57.2 with
+  `xdg-desktop-portal-hyprland`, at `235fdfcc9`, the shortcut registered as
+  `com.animama.desktop:press-to-talk` once the application-menu entry
+  existed, a `global` bind held and released Voice Mode's microphone, and
+  Settings showed the "your desktop holds the key" note (the portal sends an
+  empty trigger description). Before the entry existed, the portal refused
+  the app's ID, the request timed out, an error toast appeared, and turning
+  the entry on did not retry until a restart. `9427d5a06`: after a refused
+  registration, a failed request reports `unregistered`, which Settings
+  words as "turn on Show in application menu" without an error, and changing
+  the menu entry asks the desktop again.
+- **Licence records (owner, 2026-12-01).** `3fc74d36f`: a
+  `linux-host-libraries` record for the build machine's `libstdc++`,
+  `libgcc_s` and `libz` copies in the frozen backend, and libzstd and zlib
+  added to the launcher's record.
+
+#### Code Review Findings (follow-up changes)
+
+Reviewed source `9427d5a06` against `082f2bf89`, analysis and checks in one
+reviewer. Result: pass. Reran `pnpm desktop:test` (48 files passed, 2
+skipped; 816 passed, 17 skipped), the native tests (1060 and 197
+assertions; the fake-portal test 12 of 12 and clean under the sanitizers),
+`pnpm check`, `pnpm desktop:build`, the web tests (52 files, 455 tests) and
+`check_source.py`. Optional:
+
+- **PG-F1.** A `was_bound` guard in the client could never be true where it
+  was read.
+- **PG-F2.** The host-library match failed open: another host library
+  PyInstaller copied would have fallen silently into the Python group.
+- **PG-F3.** Nothing tested that `setMenuEntry` retries Press to talk or
+  that the preload passes every reason through.
+
+#### Code Review Revisions (follow-up changes)
+
+All three accepted (`42e23bd8b`, `debb7e8f1`): the guard removed; on Linux
+the licence step stops on a top-level library in the frozen backend that is
+neither a wheel's nor CPython's nor a known host copy; the reasons list is
+exported and the preload's copy tested against it, and a source test pins
+the retry in `setMenuEntry`.
+
+Recheck #2: pass, no new finding. Each repair's mutation fails a test; on
+the WSL2 stage's 4348 files the new rule flags nothing, and a real stage
+assigns the three libraries to the new record. Reran the desktop suite (818
+passed, 17 skipped, at the merge), the native tests, `pnpm check` and
+`check_source.py`.
+
+The merge of `origin/main` at `93aae4ba4` (#977, #939) is `67d1f39e9` (tree
+`d00ffcdbf`), with no conflicts and nothing resolved by hand; the reviewer
+confirmed its tree equals an automatic merge. Checks at that tree (WSL2,
+`src/frontend`): `pnpm desktop:test` 48 files passed, 2 skipped; 818
+passed, 17 skipped; `pnpm check`, `pnpm prettier:check`; web tests for
+settings, hooks, sidebar and setup, 56 files, 471 tests;
+`pnpm desktop:test:native-input` 1060 and 197; `check_source.py`;
+`pnpm desktop:linux:build` passes with `runtime audit: OK` and the new
+records in the inventory.
 
 ## Final integration review
 

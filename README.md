@@ -83,7 +83,8 @@ new. Select **More info**, check that the publisher is Raymond Van, then select
 
 Use your [ChatGPT plan](https://help.openai.com/en/articles/20001542-using-your-chatgpt-plan-in-other-apps-and-sites)
 or your own API keys, chosen during setup or in **App Settings**. Keys stay
-encrypted on your computer.
+encrypted on your computer. A Linux build on a system without a secret store,
+such as GNOME Keyring, asks before it saves them without that protection.
 
 ### [Chat](https://docs.animama.ai/#setup)
 
@@ -131,6 +132,8 @@ shows your words as you speak.
 <summary><h3>Desktop</h3></summary>
 
 Build the desktop app yourself. The build is unsigned, for your own computer.
+It needs 16 GB of memory; with less, set
+`NODE_OPTIONS=--max-old-space-size=4096` in the shell before building.
 [Desktop builds](docs/frontend/desktop/platforms.md) has the details.
 
 <details>
@@ -173,6 +176,39 @@ pnpm desktop:win:installer
 
 The installer is written to `src/frontend/desktop/release/`. It installs on
 Windows 10 22H2 and on Windows 11.
+
+</details>
+
+<details>
+<summary><h4>Linux</h4></summary>
+
+Requires Linux x64. On Arch Linux, install the prerequisites and turn on Git
+LFS once:
+
+```bash
+sudo pacman -S --needed base-devel git git-lfs nodejs-lts-krypton pnpm uv python glib2 libx11 libxi fuse3 nss
+git lfs install
+```
+
+Then, in a shell whose umask is 022 (the usual default):
+
+```bash
+git clone https://github.com/raymond-van/animama.git
+cd animama
+git lfs pull
+python3 scripts/models/browser_speech.py acquire
+cd src/frontend
+pnpm install --frozen-lockfile
+pnpm desktop:runtime:stage -- --platform linux --arch x64
+pnpm desktop:runtime:audit -- --platform linux --arch x64
+pnpm desktop:linux
+```
+
+The app is written to
+`src/frontend/desktop/release/Animama-<version>-x86_64.AppImage`. It runs on the
+system that built it, or on one with a newer C library.
+[Linux AppImage](docs/frontend/desktop/platforms.md#linux-appimage) lists the
+Debian and Ubuntu packages, what has been tested and what works on Wayland.
 
 </details>
 
