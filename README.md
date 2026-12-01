@@ -79,6 +79,16 @@ On Windows, SmartScreen may say "Windows protected your PC" because Animama is
 new. Select **More info**, check that the publisher is Raymond Van, then select
 **Run anyway**.
 
+**Linux:** build the AppImage from source. See [Linux](#self-host) under
+Self-host → Desktop for the steps. Prerequisites by distribution:
+
+- [Arch Linux](docs/frontend/desktop/platforms.md#linux-appimage) and
+  Arch-based (EndeavourOS, CachyOS)
+- [Ubuntu and Debian](docs/frontend/desktop/platforms.md#linux-appimage); on
+  Ubuntu 23.10 and later, also add the
+  [AppArmor profile](docs/frontend/desktop/troubleshooting.md#the-sandbox-on-linux)
+- [Fedora](docs/frontend/desktop/platforms.md#linux-appimage)
+
 ## AI Models
 
 Use your [ChatGPT plan](https://help.openai.com/en/articles/20001542-using-your-chatgpt-plan-in-other-apps-and-sites)
