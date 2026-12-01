@@ -369,6 +369,10 @@ Sources: the XDG Desktop Portal documentation for
 - 2026-11-30, owner. Phase 8 is authorized with its open points OP1–OP5 as
   proposed. The comment on #976 (OP4) is still shown to the owner before it
   is posted.
+- 2026-12-01, owner. No issue for the backend test that fails on this host
+  (`test_sigterm_stops_judging_and_kills_the_running_calls`); it is left as
+  it is. Gate G5 (the macOS build again, and the Windows step) is left for
+  now and is not a condition of this pull request.
 - 2026-12-01, owner. There is no EndeavourOS or other Linux machine to run
   the gates on. Gates G1–G4 run in a virtual machine instead: the official
   Arch Linux cloud image under QEMU with KVM inside WSL2, its screen shown
