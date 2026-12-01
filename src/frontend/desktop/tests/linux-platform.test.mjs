@@ -1,4 +1,10 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -473,6 +479,23 @@ describe("Linux native lock and packaging", () => {
       targets: ["nsis"],
       artifact: "Animama-0.1.6-x64-setup.exe",
     });
+  });
+
+  it("names the window class X11 gives the app in the AppImage's own entry", () => {
+    // electron-builder would write the product name, which no window has.
+    const config = readFileSync(
+      path.join(path.dirname(sourceRoot), "electron-builder.yml"),
+      "utf8",
+    );
+    const packageName = readJson(
+      path.join(path.dirname(sourceRoot), "package.json"),
+    ).name;
+    expect(config).toMatch(
+      new RegExp(
+        `^linux:\\n(?:[ \\t]+.*\\n|\\n)*?[ \\t]+StartupWMClass: ${packageName}$`,
+        "mu",
+      ),
+    );
   });
 
   it("records what electron-builder adds around the app in the AppImage", () => {

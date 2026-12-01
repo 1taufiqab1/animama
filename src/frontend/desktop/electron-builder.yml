@@ -45,6 +45,12 @@ linux:
   # electron-builder would otherwise write `--no-sandbox` into the AppImage's
   # own desktop entry; the app refuses to run that way.
   executableArgs: []
+  # X11 windows take the package name as their class. electron-builder would
+  # write the product name, which matches no window, so no launcher could link
+  # a running window to the entry.
+  desktop:
+    entry:
+      StartupWMClass: animama-desktop
   extraResources:
     - from: .desktop-runtime/linux-x64/runtime
       to: runtime
